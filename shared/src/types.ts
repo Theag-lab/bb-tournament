@@ -1020,6 +1020,7 @@ export const RACES = [
   'Khorne',
   'Lizardmen',
   'Necromantic Horror',
+  'Night Goblins',
   'Norse',
   'Nurgle',
   'Ogres',
@@ -1069,6 +1070,8 @@ export const RACE_TO_NAF_TEAM: Record<(typeof RACES)[number], string | null> = {
   Khorne: 'Khorne',
   Lizardmen: 'Lizardmen',
   'Necromantic Horror': 'Necromantic Horror',
+  // No NAF roster of its own yet: recorded as Goblin for now.
+  'Night Goblins': 'Goblin',
   Norse: 'Norse',
   Nurgle: "Nurgle",
   Ogres: 'Ogre',

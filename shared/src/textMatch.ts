@@ -29,6 +29,7 @@ export const FRENCH_RACE_LABELS: Record<(typeof RACES)[number], string> = {
   Khorne: 'Khorne',
   Lizardmen: 'Hommes-Lézard',
   'Necromantic Horror': 'Horreur Nécromantiques',
+  'Night Goblins': 'Gobelins de la Nuit',
   Norse: 'Nordiques',
   Nurgle: 'Nurgle',
   Ogres: 'Ogres',

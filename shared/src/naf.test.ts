@@ -202,3 +202,13 @@ describe('buildNafExport — Skinks', () => {
     assert.doesNotMatch(xml, /Skinks/);
   });
 });
+
+describe('buildNafExport — Night Goblins', () => {
+  test('a Night Goblins coach is exported as Goblin', () => {
+    const t1 = team({ id: 't1', coachName: 'Alice', race: 'Night Goblins', nafNumber: '111' });
+    const t2 = team({ id: 't2', coachName: 'Bob', race: 'Dwarf', nafNumber: '222' });
+    const xml = buildNafExport(baseTournament({ teams: [t1, t2], challenges: [completedChallenge('t1', 't2')] }));
+    assert.match(xml, /Goblin/);
+    assert.doesNotMatch(xml, /Night/);
+  });
+});

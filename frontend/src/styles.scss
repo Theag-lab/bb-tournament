@@ -9,7 +9,25 @@
   --primary-hover: #b8382f;
   --success: #3fb27f;
   --warning: #d7a13a;
+  --danger-text: #ff9c94;
   --radius: 8px;
+  color-scheme: dark;
+}
+
+// Light theme, switched from the header (see core/theme.ts); index.html sets it before the first paint.
+:root[data-theme='light'] {
+  --bg: #f4f5f8;
+  --surface: #ffffff;
+  --surface-2: #eceef3;
+  --border: #d3d7e0;
+  --text: #1c1f27;
+  --text-muted: #5b6273;
+  --primary: #c23a30;
+  --primary-hover: #a32f27;
+  --success: #24885b;
+  --warning: #a8770f;
+  --danger-text: #b3261e;
+  color-scheme: light;
 }
 
 * {
@@ -280,7 +298,7 @@ table {
 .alert-error {
   background: rgba(212, 69, 59, 0.12);
   border: 1px solid var(--primary);
-  color: #ff9c94;
+  color: var(--danger-text);
 }
 
 .alert-info {
@@ -294,7 +312,7 @@ table {
 }
 
 .field-error {
-  color: #ff9c94;
+  color: var(--danger-text);
   font-size: 0.85rem;
   margin: 0;
 }

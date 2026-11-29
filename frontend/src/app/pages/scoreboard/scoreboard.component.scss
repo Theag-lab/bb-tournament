@@ -19,6 +19,7 @@
   background: none;
   border: none;
   padding: 0;
+  text-align: left; // buttons centre their text by default: odd when a long name wraps
   color: var(--text);
   font: inherit;
   text-decoration: underline;
@@ -212,4 +213,18 @@
   .pdf-btn {
     display: none;
   }
+}
+
+// First tiebreakers' values ("10|3400|3"): one compact column, the header names them.
+.tb-col {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+th.tb-col {
+  white-space: normal;
+  min-width: 5.5rem;
+  max-width: 8rem;
+  font-size: 0.8em;
+  cursor: help;
 }

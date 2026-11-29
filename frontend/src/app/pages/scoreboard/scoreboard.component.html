@@ -525,6 +525,7 @@
             <th>Escouade</th>
             <th>V-N-D</th>
             <th>Points</th>
+            <th *ngIf="squadTiebreakerColumns.length" class="tb-col" [title]="tiebreakerTitle(squadTiebreakerColumns)">{{ tiebreakerHeader(squadTiebreakerColumns) }}</th>
             <th>TD +/-</th>
             <th>Sorties +/-</th>
           </tr>
@@ -537,11 +538,12 @@
             </td>
             <td class="nowrap">{{ s.wins }}/{{ s.draws }}/{{ s.losses }}</td>
             <td>{{ s.points }}</td>
-            <td>{{ s.tdFor }} / {{ s.tdAgainst }}</td>
-            <td>{{ s.casFor }} / {{ s.casAgainst }}</td>
+            <td *ngIf="squadTiebreakerColumns.length" class="tb-col">{{ squadTiebreakerValues(s) }}</td>
+            <td class="nowrap">{{ s.tdFor }} / {{ s.tdAgainst }}</td>
+            <td class="nowrap">{{ s.casFor }} / {{ s.casAgainst }}</td>
           </tr>
           <tr *ngIf="t.squadStandings.length === 0">
-            <td colspan="6" class="muted">Aucune escouade inscrite pour le moment.</td>
+            <td [attr.colspan]="6 + (squadTiebreakerColumns.length ? 1 : 0)" class="muted">Aucune escouade inscrite pour le moment.</td>
           </tr>
         </tbody>
       </table>
@@ -575,6 +577,7 @@
               <th>Race</th>
               <th>V-N-D</th>
               <th>Points</th>
+              <th *ngIf="tiebreakerColumns.length" class="tb-col" [title]="tiebreakerTitle(tiebreakerColumns)">{{ tiebreakerHeader(tiebreakerColumns) }}</th>
               <th>TD +/-</th>
               <th>Sorties +/-</th>
             </tr>
@@ -592,11 +595,12 @@
               <td>{{ teamRace(s.teamId) }}</td>
               <td class="nowrap">{{ s.wins }}/{{ s.draws }}/{{ s.losses }}</td>
               <td>{{ s.points }}</td>
-              <td>{{ s.tdFor }} / {{ s.tdAgainst }}</td>
-              <td>{{ s.casFor }} / {{ s.casAgainst }}</td>
+              <td *ngIf="tiebreakerColumns.length" class="tb-col">{{ tiebreakerValues(s) }}</td>
+              <td class="nowrap">{{ s.tdFor }} / {{ s.tdAgainst }}</td>
+              <td class="nowrap">{{ s.casFor }} / {{ s.casAgainst }}</td>
             </tr>
             <tr *ngIf="poolStandings(pool.id).length === 0">
-              <td colspan="8" class="muted">Aucune équipe dans cette poule.</td>
+              <td [attr.colspan]="8 + (tiebreakerColumns.length ? 1 : 0)" class="muted">Aucune équipe dans cette poule.</td>
             </tr>
           </tbody>
         </table>
@@ -634,6 +638,7 @@
             <th>Race</th>
             <th>V-N-D</th>
             <th>Points</th>
+            <th *ngIf="tiebreakerColumns.length" class="tb-col" [title]="tiebreakerTitle(tiebreakerColumns)">{{ tiebreakerHeader(tiebreakerColumns) }}</th>
             <th>TD +/-</th>
             <th>Sorties +/-</th>
           </tr>
@@ -652,11 +657,12 @@
             <td>{{ teamRace(s.teamId) }}</td>
             <td class="nowrap">{{ s.wins }}/{{ s.draws }}/{{ s.losses }}</td>
             <td>{{ s.points }}</td>
-            <td>{{ s.tdFor }} / {{ s.tdAgainst }}</td>
-            <td>{{ s.casFor }} / {{ s.casAgainst }}</td>
+            <td *ngIf="tiebreakerColumns.length" class="tb-col">{{ tiebreakerValues(s) }}</td>
+            <td class="nowrap">{{ s.tdFor }} / {{ s.tdAgainst }}</td>
+            <td class="nowrap">{{ s.casFor }} / {{ s.casAgainst }}</td>
           </tr>
           <tr *ngIf="t.standings.length === 0">
-            <td [attr.colspan]="7 + (showTeamNames ? 1 : 0) + (isTeamFormat ? 1 : 0)" class="muted">Aucune équipe inscrite pour le moment.</td>
+            <td [attr.colspan]="7 + (showTeamNames ? 1 : 0) + (isTeamFormat ? 1 : 0) + (tiebreakerColumns.length ? 1 : 0)" class="muted">Aucune équipe inscrite pour le moment.</td>
           </tr>
         </tbody>
       </table>

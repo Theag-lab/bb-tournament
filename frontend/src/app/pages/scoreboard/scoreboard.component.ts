@@ -14,6 +14,14 @@ import {
   type StandingEntry,
   roundSquadOpponents,
   triangleThirdSquad,
+  formatTiebreakerValues,
+  individualTiebreakerColumns,
+  individualTiebreakerValue,
+  squadTiebreakerColumns,
+  squadTiebreakerValue,
+  type SquadTiebreakerCriterion,
+  type TiebreakerColumn,
+  type TiebreakerCriterion,
 } from '@bb-tournament/shared';
 import { CurrentTournamentService } from '../../core/current-tournament.service';
 import { ApiService } from '../../core/api.service';
@@ -248,6 +256,43 @@ export class ScoreboardComponent implements OnInit, OnDestroy {
     return this.tournament?.poolStandings.find((p) => p.poolId === poolId)?.standings ?? [];
   }
 
+  /**
+   * The first tiebreakers' values ("10|3400|3") shown in the standings, once a match has been played
+   * (before that every value is 0 and the column would only be noise).
+   */
+  get tiebreakerColumns(): TiebreakerColumn<TiebreakerCriterion>[] {
+    const t = this.tournament;
+    if (!t) return [];
+    const played = t.standings.some((s) => s.gamesPlayed > 0) || t.poolStandings.some((p) => p.standings.some((s) => s.gamesPlayed > 0));
+    if (!played) return [];
+    return individualTiebreakerColumns(t.individualScoring, t.customStatCategories);
+  }
+
+  get squadTiebreakerColumns(): TiebreakerColumn<SquadTiebreakerCriterion>[] {
+    const t = this.tournament;
+    if (!t?.squadScoring || !t.squadStandings.some((s) => s.gamesPlayed > 0)) return [];
+    return squadTiebreakerColumns(t.squadScoring);
+  }
+
+  tiebreakerHeader(columns: TiebreakerColumn<string>[]): string {
+    return columns.map((c) => c.short).join(' | ');
+  }
+
+  tiebreakerTitle(columns: TiebreakerColumn<string>[]): string {
+    return 'Départage : ' + columns.map((c) => c.label).join(', puis ');
+  }
+
+  tiebreakerValues(s: StandingEntry, columns = this.tiebreakerColumns): string {
+    return formatTiebreakerValues(
+      columns.map((c) => individualTiebreakerValue(c.criterion, s, this.teamRace(s.teamId), this.tournament?.rosterTiers))
+    );
+  }
+
+  squadTiebreakerValues(s: SquadStandingEntry, columns = this.squadTiebreakerColumns): string {
+    const races = (this.tournament?.teams ?? []).filter((team) => team.squadId === s.squadId).map((team) => team.race);
+    return formatTiebreakerValues(columns.map((c) => squadTiebreakerValue(c.criterion, s, races, this.tournament?.rosterTiers)));
+  }
+
   get showTeamNames(): boolean {
     return this.tournament?.showTeamNames ?? true;
   }
@@ -305,15 +350,18 @@ export class ScoreboardComponent implements OnInit, OnDestroy {
     const t = this.tournament;
     if (!t) return;
     const tables: PdfTable[] = [];
+    const tb = this.tiebreakerColumns;
+    const squadTb = this.squadTiebreakerColumns;
     if (this.isTeamFormat) {
       tables.push({
         heading: 'Classement par escouade',
-        head: ['#', 'Escouade', 'V-N-D', 'Points', 'TD +/-', 'Sorties +/-'],
+        head: ['#', 'Escouade', 'V-N-D', 'Points', ...(squadTb.length ? [this.tiebreakerHeader(squadTb)] : []), 'TD +/-', 'Sorties +/-'],
         rows: t.squadStandings.map((s, i) => [
           i + 1,
           this.squadName(s.squadId),
           `${s.wins}/${s.draws}/${s.losses}`,
           s.points,
+          ...(squadTb.length ? [this.squadTiebreakerValues(s, squadTb)] : []),
           `${s.tdFor} / ${s.tdAgainst}`,
           `${s.casFor} / ${s.casAgainst}`,
         ]),
@@ -329,6 +377,7 @@ export class ScoreboardComponent implements OnInit, OnDestroy {
         'Race',
         'V-N-D',
         'Points',
+        ...(tb.length ? [this.tiebreakerHeader(tb)] : []),
         'TD +/-',
         'Sorties +/-',
       ],
@@ -340,6 +389,7 @@ export class ScoreboardComponent implements OnInit, OnDestroy {
         this.teamRace(s.teamId),
         `${s.wins}/${s.draws}/${s.losses}`,
         s.points,
+        ...(tb.length ? [this.tiebreakerValues(s, tb)] : []),
         `${s.tdFor} / ${s.tdAgainst}`,
         `${s.casFor} / ${s.casAgainst}`,
       ]),

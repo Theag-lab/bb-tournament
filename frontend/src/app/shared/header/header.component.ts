@@ -5,6 +5,7 @@ import { Subscription, filter } from 'rxjs';
 import { renderMarkdown } from '../../core/markdown';
 import { SITE_INFO_MARKDOWN } from '../../core/site-info';
 import { CurrentTournamentService } from '../../core/current-tournament.service';
+import { ThemeService } from '../../core/theme';
 
 @Component({
   selector: 'app-header',
@@ -16,6 +17,7 @@ import { CurrentTournamentService } from '../../core/current-tournament.service'
 export class HeaderComponent implements OnInit, OnDestroy {
   private readonly router = inject(Router);
   private readonly currentTournament = inject(CurrentTournamentService);
+  readonly theme = inject(ThemeService);
   private navigationSub?: Subscription;
 
   tournamentId: string | null = null;

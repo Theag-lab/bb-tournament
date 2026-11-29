@@ -8,7 +8,16 @@
     <a class="site-brand" [class.site-brand-desktop-only]="!!tournamentName" href="https://bb-tournament.eu">🏈 BB-tournament.eu</a>
   </div>
   <a class="tournament-name" *ngIf="tournamentName" [routerLink]="brandLink">{{ tournamentName }}</a>
-  <button type="button" class="info-btn" (click)="openInfo()" aria-label="À propos de ce site">❓</button>
+  <div class="header-actions">
+    <button
+      type="button"
+      class="info-btn"
+      (click)="theme.toggle()"
+      [title]="theme.theme() === 'light' ? 'Passer au thème sombre' : 'Passer au thème clair'"
+      [attr.aria-label]="theme.theme() === 'light' ? 'Passer au thème sombre' : 'Passer au thème clair'"
+    >{{ theme.theme() === 'light' ? '🌙' : '☀️' }}</button>
+    <button type="button" class="info-btn" (click)="openInfo()" aria-label="À propos de ce site">❓</button>
+  </div>
 </header>
 
 <div class="info-drawer-backdrop" *ngIf="infoOpen" (click)="closeInfo()">

@@ -59,7 +59,7 @@
 // Phones: no room for the site brand next to a tournament name — keep just the home button there.
 @media (max-width: 720px) {
   .header.has-tournament {
-    grid-template-columns: 1.8rem minmax(0, 1fr) 1.8rem;
+    grid-template-columns: 4rem minmax(0, 1fr) 4rem; // right: theme + info buttons
   }
 
   .site-brand-desktop-only {
@@ -67,9 +67,14 @@
   }
 }
 
-.info-btn {
+.header-actions {
   grid-column: 3;
   justify-self: end;
+  display: flex;
+  gap: 0.4rem;
+}
+
+.info-btn {
   background: none;
   border: 1px solid var(--border);
   border-radius: 999px;

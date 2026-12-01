@@ -441,7 +441,7 @@
         </select>
       </div>
       <div class="field">
-        <label for="join-password">Choisissez un jeton d'équipe (4 à 32 caractères)</label>
+        <label for="join-password">Mot de passe simple (Visible orgas !)</label>
         <input id="join-password" name="joinPassword" [(ngModel)]="joinPassword" minlength="4" maxlength="32" required />
         <p class="muted">
           Pas besoin de sortir votre mot de passe le plus secret : c'est juste le petit code qui vous permet de
@@ -517,6 +517,11 @@
         <ng-container [ngTemplateOutlet]="pdfIcon"></ng-container>
       </button>
     </div>
+    <p class="tb-info" *ngIf="tbInfoOpen === 'squad'">
+      <strong>Départage, dans l'ordre :</strong>&nbsp;
+      <ng-container *ngFor="let c of squadTiebreakerColumns; let n = index">{{ n + 1 }}. {{ c.label }}<ng-container *ngIf="n < squadTiebreakerColumns.length - 1"> · </ng-container></ng-container>
+      &nbsp;<span class="muted">— la colonne donne la valeur de chacun, séparées par « | ».</span>
+    </p>
     <div class="table-wrap">
       <table>
         <thead>
@@ -525,7 +530,7 @@
             <th>Escouade</th>
             <th>V-N-D</th>
             <th>Points</th>
-            <th *ngIf="squadTiebreakerColumns.length" class="tb-col" [title]="tiebreakerTitle(squadTiebreakerColumns)">{{ tiebreakerHeader(squadTiebreakerColumns) }}</th>
+            <th *ngIf="squadTiebreakerColumns.length" class="tb-col"><ng-container [ngTemplateOutlet]="tbHead" [ngTemplateOutletContext]="{ key: 'squad' }"></ng-container></th>
             <th>TD +/-</th>
             <th>Sorties +/-</th>
           </tr>
@@ -567,6 +572,11 @@
           </button>
         </ng-container>
       </div>
+      <p class="tb-info" *ngIf="tbInfoOpen === 'pool-' + pool.id">
+      <strong>Départage, dans l'ordre :</strong>&nbsp;
+      <ng-container *ngFor="let c of tiebreakerColumns; let n = index">{{ n + 1 }}. {{ c.label }}<ng-container *ngIf="n < tiebreakerColumns.length - 1"> · </ng-container></ng-container>
+      &nbsp;<span class="muted">— la colonne donne la valeur de chacun, séparées par « | ».</span>
+    </p>
       <div class="table-wrap">
         <table>
           <thead>
@@ -577,7 +587,7 @@
               <th>Race</th>
               <th>V-N-D</th>
               <th>Points</th>
-              <th *ngIf="tiebreakerColumns.length" class="tb-col" [title]="tiebreakerTitle(tiebreakerColumns)">{{ tiebreakerHeader(tiebreakerColumns) }}</th>
+              <th *ngIf="tiebreakerColumns.length" class="tb-col"><ng-container [ngTemplateOutlet]="tbHead" [ngTemplateOutletContext]="{ key: 'pool-' + pool.id }"></ng-container></th>
               <th>TD +/-</th>
               <th>Sorties +/-</th>
             </tr>
@@ -627,6 +637,11 @@
         </button>
       </ng-container>
     </div>
+    <p class="tb-info" *ngIf="tbInfoOpen === 'individual'">
+      <strong>Départage, dans l'ordre :</strong>&nbsp;
+      <ng-container *ngFor="let c of tiebreakerColumns; let n = index">{{ n + 1 }}. {{ c.label }}<ng-container *ngIf="n < tiebreakerColumns.length - 1"> · </ng-container></ng-container>
+      &nbsp;<span class="muted">— la colonne donne la valeur de chacun, séparées par « | ».</span>
+    </p>
     <div class="table-wrap">
       <table>
         <thead>
@@ -638,7 +653,7 @@
             <th>Race</th>
             <th>V-N-D</th>
             <th>Points</th>
-            <th *ngIf="tiebreakerColumns.length" class="tb-col" [title]="tiebreakerTitle(tiebreakerColumns)">{{ tiebreakerHeader(tiebreakerColumns) }}</th>
+            <th *ngIf="tiebreakerColumns.length" class="tb-col"><ng-container [ngTemplateOutlet]="tbHead" [ngTemplateOutletContext]="{ key: 'individual' }"></ng-container></th>
             <th>TD +/-</th>
             <th>Sorties +/-</th>
           </tr>
@@ -796,7 +811,7 @@
           (click)="openImageLightbox()"
           title="Cliquer pour agrandir"
         >
-          <img [src]="imgUrl" alt="Roster de {{ rt.name }}" class="roster-preview" />
+          <img [src]="imgUrl" alt="Roster de {{ showTeamNames ? rt.name : rt.coachName }}" class="roster-preview" />
         </button>
         <p class="muted" *ngIf="!selectedTeamImageUrl()">Aucune image de roster envoyée par ce coach.</p>
       </div>
@@ -980,6 +995,22 @@
     <img [src]="imgUrl" alt="Roster en grand" class="lightbox-image" (click)="$event.stopPropagation()" />
   </div>
 </ng-container>
+
+<!-- "Départage" column header: the ? button shows which tiebreakers the values are, in order. -->
+<ng-template #tbHead let-key="key">
+  <span class="tb-head">
+    Départage
+    <button
+      type="button"
+      class="tb-help"
+      [class.active]="tbInfoOpen === key"
+      [attr.aria-expanded]="tbInfoOpen === key"
+      aria-label="Voir les critères de départage"
+      title="Voir les critères de départage"
+      (click)="toggleTbInfo(key); $event.stopPropagation()"
+    >?</button>
+  </span>
+</ng-template>
 
 <!-- PDF export icon (document with a folded corner + "PDF"), shared by the round and standings buttons. -->
 <ng-template #pdfIcon>

@@ -135,7 +135,7 @@
       </button>
     </section>
 
-    <section class="card">
+    <section class="card" *ngIf="t.format !== 'team'">
       <h2>Affichage public</h2>
       <div class="alert alert-error" *ngIf="displaySettingsError">{{ displaySettingsError }}</div>
       <label class="checkbox-field">
@@ -248,13 +248,14 @@
           (click)="openImageLightbox(imgUrl)"
           title="Cliquer pour agrandir"
         >
-          <img [src]="imgUrl" alt="Roster de {{ team.name }}" class="roster-review-thumb" />
+          <img [src]="imgUrl" alt="Roster de {{ teamName(team.id) }}" class="roster-review-thumb" />
         </button>
         <div class="roster-review-thumb muted" *ngIf="!teamRosterImageUrl(team.id)" style="display: flex; align-items: center; justify-content: center; text-align: center; font-size: 0.75rem;">
           Aucune image
         </div>
         <div class="roster-review-info">
-          <strong>{{ team.name }}</strong> — {{ team.coachName }}
+          <ng-container *ngIf="t.format !== 'team'"><strong>{{ team.name }}</strong> — {{ team.coachName }}</ng-container>
+          <ng-container *ngIf="t.format === 'team'"><strong>{{ team.coachName }}</strong> — {{ team.race }}</ng-container>
           <div>
             <span class="badge" [ngClass]="'badge-roster-' + team.rosterStatus">{{ rosterStatusLabel(team.rosterStatus) }}</span>
           </div>
@@ -571,7 +572,7 @@
         <table>
           <thead>
             <tr>
-              <th>Équipe</th>
+              <th *ngIf="t.format !== 'team'">Équipe</th>
               <th>Coach</th>
               <th>Race</th>
               <th>NAF</th>
@@ -584,7 +585,7 @@
           </thead>
           <tbody>
             <tr *ngFor="let team of t.teams; trackBy: trackById">
-              <td>{{ team.name }}</td>
+              <td *ngIf="t.format !== 'team'">{{ team.name }}</td>
               <td>{{ team.coachName }} <span class="badge" *ngIf="team.substitute">remplaçant</span></td>
               <td>{{ team.race }}</td>
               <td>{{ team.nafNumber ?? '—' }}</td>
@@ -641,7 +642,7 @@
             </tr>
             <tr *ngIf="t.teams.length === 0">
               <td
-                [attr.colspan]="7 + (t.format === 'team' ? 1 : 0) + (t.mode === 'pools_knockout' ? 1 : 0)"
+                [attr.colspan]="7 + (t.mode === 'pools_knockout' ? 1 : 0)"
                 class="muted"
               >
                 Aucune équipe inscrite pour le moment.

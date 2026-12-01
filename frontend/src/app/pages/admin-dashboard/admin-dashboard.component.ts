@@ -481,8 +481,11 @@ export class AdminDashboardComponent implements OnInit, OnDestroy {
     }
   }
 
+  /** In a squad tournament the coach has no team name of their own: the coach name stands in. */
   teamName(teamId: string): string {
-    return this.derived.teamsById.get(teamId)?.name ?? '—';
+    const team = this.derived.teamsById.get(teamId);
+    if (!team) return '—';
+    return this.isTeamFormat ? team.coachName : team.name;
   }
 
   teamCoach(teamId: string): string {
@@ -491,7 +494,7 @@ export class AdminDashboardComponent implements OnInit, OnDestroy {
 
   /** Match-sheet field label: coach first, like the match header, so each field is unambiguous. */
   resultFormLabel(teamId: string): string {
-    return `${this.teamCoach(teamId)} (${this.teamName(teamId)})`;
+    return `${this.teamCoach(teamId)} (${this.isTeamFormat ? this.teamRace(teamId) : this.teamName(teamId)})`;
   }
 
   teamHasChallenges(teamId: string): boolean {

@@ -2,4 +2,9 @@
   max-width: 960px;
   margin: 0 auto;
   padding: 1.5rem 1rem 4rem;
+
+  // The admin tables (teams: password, link, delete…) need more room than the public pages.
+  &:has(app-admin-dashboard) {
+    max-width: 1200px;
+  }
 }

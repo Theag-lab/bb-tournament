@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnDestroy, OnInit, inject } from '@angular/core';
+import { Component, HostListener, OnDestroy, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import {
@@ -274,12 +274,22 @@ export class ScoreboardComponent implements OnInit, OnDestroy {
     return squadTiebreakerColumns(t.squadScoring);
   }
 
+  /** PDF header: no "?" to click on paper, so the criteria are spelled out. */
   tiebreakerHeader(columns: TiebreakerColumn<string>[]): string {
-    return columns.map((c) => c.short).join(' | ');
+    return `Départage (${columns.map((c) => c.short).join(' | ')})`;
   }
 
-  tiebreakerTitle(columns: TiebreakerColumn<string>[]): string {
-    return 'Départage : ' + columns.map((c) => c.label).join(', puis ');
+  /** Which table's tiebreaker explanation is open ('squad', 'individual' or 'pool-<id>'). */
+  tbInfoOpen: string | null = null;
+
+  toggleTbInfo(key: string): void {
+    this.tbInfoOpen = this.tbInfoOpen === key ? null : key;
+  }
+
+  @HostListener('document:click')
+  @HostListener('document:keydown.escape')
+  closeTbInfo(): void {
+    this.tbInfoOpen = null;
   }
 
   tiebreakerValues(s: StandingEntry, columns = this.tiebreakerColumns): string {
@@ -293,7 +303,9 @@ export class ScoreboardComponent implements OnInit, OnDestroy {
     return formatTiebreakerValues(columns.map((c) => squadTiebreakerValue(c.criterion, s, races, this.tournament?.rosterTiers)));
   }
 
+  /** Never in a squad tournament: coaches don't name their own team there, the squad is the identity. */
   get showTeamNames(): boolean {
+    if (this.tournament?.format === 'team') return false;
     return this.tournament?.showTeamNames ?? true;
   }
 

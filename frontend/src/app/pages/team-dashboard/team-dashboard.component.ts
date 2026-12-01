@@ -204,8 +204,11 @@ export class TeamDashboardComponent implements OnInit, OnDestroy {
     return c.round === null ? 'Défi libre' : `Ronde ${c.round}`;
   }
 
+  /** In a squad tournament the coach has no team name of their own: the coach name stands in. */
   teamName(teamId: string): string {
-    return this.tournament?.teams.find((t) => t.id === teamId)?.name ?? '—';
+    const team = this.tournament?.teams.find((t) => t.id === teamId);
+    if (!team) return '—';
+    return this.isTeamFormat ? team.coachName : team.name;
   }
 
   teamCoach(teamId: string): string {
@@ -214,6 +217,7 @@ export class TeamDashboardComponent implements OnInit, OnDestroy {
 
   /** Match-sheet field label: coach first, like the match header, so each field is unambiguous. */
   resultFormLabel(teamId: string): string {
+    if (this.isTeamFormat) return `${this.teamCoach(teamId)} (${this.tournament?.teams.find((t) => t.id === teamId)?.race ?? '—'})`;
     return `${this.teamCoach(teamId)} (${this.teamName(teamId)})`;
   }
 

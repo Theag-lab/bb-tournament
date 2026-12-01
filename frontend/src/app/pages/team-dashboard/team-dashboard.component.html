@@ -27,7 +27,7 @@
   <ng-container *ngIf="myChallenges.length > 0" [ngTemplateOutlet]="challengesCard"></ng-container>
 
   <section class="card">
-    <h1>{{ team.name }}</h1>
+    <h1>{{ isTeamFormat ? team.coachName : team.name }}</h1>
     <p class="muted">
       Votre mot de passe d'équipe : <strong>{{ password }}</strong> — notez-le avec le nom de coach, c'est votre
       seul moyen de revenir gérer cette équipe.
@@ -98,7 +98,7 @@
           <tr>
             <th>#</th>
             <th>Coach</th>
-            <th>Équipe</th>
+            <th *ngIf="!isTeamFormat">Équipe</th>
             <th>V-N-D</th>
             <th>Points</th>
           </tr>
@@ -107,7 +107,7 @@
           <tr *ngFor="let s of myPoolStandings; let i = index" [class.match-group-alt]="s.teamId === teamId">
             <td>{{ i + 1 }}</td>
             <td class="muted">{{ teamCoach(s.teamId) }}</td>
-            <td>{{ teamName(s.teamId) }}</td>
+            <td *ngIf="!isTeamFormat">{{ teamName(s.teamId) }}</td>
             <td class="nowrap">{{ s.wins }}/{{ s.draws }}/{{ s.losses }}</td>
             <td>{{ s.points }}</td>
           </tr>
@@ -140,7 +140,7 @@
     <div class="alert alert-error" *ngIf="rosterUploadError">{{ rosterUploadError }}</div>
     <div class="alert alert-error" *ngIf="rosterStatusError">{{ rosterStatusError }}</div>
 
-    <img *ngIf="myRosterImageUrl() as imgUrl" [src]="imgUrl" alt="Roster de {{ team.name }}" class="roster-preview" />
+    <img *ngIf="myRosterImageUrl() as imgUrl" [src]="imgUrl" alt="Roster de {{ isTeamFormat ? team.coachName : team.name }}" class="roster-preview" />
     <p class="muted" *ngIf="!myRosterImageUrl()">Aucune image envoyée pour le moment.</p>
 
     <div class="actions">
@@ -176,7 +176,7 @@
         <label for="opponent">Adversaire</label>
         <select id="opponent" name="opponent" [(ngModel)]="challengeOpponentId">
           <option value="" disabled selected>Choisir une équipe</option>
-          <option *ngFor="let o of otherTeams" [value]="o.id">{{ o.name }} ({{ o.coachName }})</option>
+          <option *ngFor="let o of otherTeams" [value]="o.id">{{ isTeamFormat ? o.coachName + ' (' + o.race + ')' : o.name + ' (' + o.coachName + ')' }}</option>
         </select>
       </div>
       <p class="muted" *ngIf="otherTeams.length === 0">Aucune autre équipe inscrite pour le moment.</p>

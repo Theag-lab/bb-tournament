@@ -322,6 +322,16 @@
             </span>
           </span>
         </label>
+        <label class="checkbox-field">
+          <input type="checkbox" name="isPublic" [(ngModel)]="isPublic" />
+          <span>
+            Tournoi public
+            <span class="muted">
+              — affiché sur la page « Tournois » du site (à venir, en cours, terminés). Décochez pour qu'il ne soit
+              accessible qu'à ceux qui ont le lien. Modifiable ensuite depuis l'administration.
+            </span>
+          </span>
+        </label>
       </div>
 
       <div *ngSwitchCase="'review'">
@@ -359,6 +369,8 @@
           <dd>{{ requireRosterValidation ? 'Activée' : 'Désactivée' }}</dd>
           <dt>Double validation de feuille de match</dt>
           <dd>{{ requireResultConfirmation ? 'Activée' : 'Désactivée' }}</dd>
+          <dt>Liste publique des tournois</dt>
+          <dd>{{ isPublic ? 'Oui' : 'Non' }}</dd>
         </dl>
       </div>
     </ng-container>

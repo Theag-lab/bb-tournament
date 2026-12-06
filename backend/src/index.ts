@@ -29,6 +29,7 @@ app.onError((err, c) => {
 
 app.get('/health', (c) => c.json({ ok: true }));
 
+app.get('/tournaments', tournaments.listPublicTournaments);
 app.post('/tournaments', tournaments.createTournament);
 app.get('/tournaments/:tournamentId', tournaments.getPublicTournament);
 app.get('/tournaments/:tournamentId/admin', tournaments.getAdminTournament);
@@ -48,6 +49,7 @@ app.get('/tournaments/:tournamentId/naf-export', naf.exportNaf);
 
 app.get('/tournaments/:tournamentId/backups', backups.listBackups);
 app.post('/tournaments/:tournamentId/backups', backups.createBackup);
+app.post('/tournaments/:tournamentId/backups/:index/restore', backups.restoreBackup);
 app.get('/tournaments/:tournamentId/match-sheet-logs', logs.downloadMatchSheetLogs);
 
 app.post('/tournaments/:tournamentId/teams', teams.createTeam);

@@ -42,6 +42,7 @@ import {
   type TournamentBackupSummary,
   roundSquadOpponents,
   triangleThirdSquad,
+  type UpdateDisplaySettingsRequest,
 } from '@bb-tournament/shared';
 import { CurrentTournamentService } from '../../core/current-tournament.service';
 import { ApiService } from '../../core/api.service';
@@ -278,6 +279,37 @@ export class AdminDashboardComponent implements OnInit, OnDestroy {
     }
   }
 
+  /** The backup the restore confirmation popup is open for. */
+  restoreCandidate: TournamentBackupSummary | null = null;
+  restoringBackup = false;
+  restoredBackupIndex: number | null = null;
+
+  askRestoreBackup(backup: TournamentBackupSummary): void {
+    this.restoreCandidate = backup;
+    this.backupsError = null;
+  }
+
+  cancelRestoreBackup(): void {
+    if (!this.restoringBackup) this.restoreCandidate = null;
+  }
+
+  async confirmRestoreBackup(): Promise<void> {
+    const backup = this.restoreCandidate;
+    if (!backup) return;
+    this.restoringBackup = true;
+    this.backupsError = null;
+    try {
+      this.tournament = await this.api.restoreBackup(this.tournamentId, this.token, backup.index);
+      this.restoredBackupIndex = backup.index;
+      this.restoreCandidate = null;
+    } catch (err) {
+      this.backupsError = extractErrorMessage(err);
+      this.restoreCandidate = null;
+    } finally {
+      this.restoringBackup = false;
+    }
+  }
+
   async createBackup(): Promise<void> {
     this.creatingBackup = true;
     this.backupsError = null;
@@ -427,10 +459,18 @@ export class AdminDashboardComponent implements OnInit, OnDestroy {
   displaySettingsError: string | null = null;
 
   async setShowTeamNames(showTeamNames: boolean): Promise<void> {
+    await this.saveDisplaySettings({ showTeamNames });
+  }
+
+  async setIsPublic(isPublic: boolean): Promise<void> {
+    await this.saveDisplaySettings({ isPublic });
+  }
+
+  private async saveDisplaySettings(settings: UpdateDisplaySettingsRequest): Promise<void> {
     this.savingDisplaySettings = true;
     this.displaySettingsError = null;
     try {
-      this.tournament = await this.api.updateDisplaySettings(this.tournamentId, this.token, showTeamNames);
+      this.tournament = await this.api.updateDisplaySettings(this.tournamentId, this.token, settings);
     } catch (err) {
       this.displaySettingsError = extractErrorMessage(err);
     } finally {

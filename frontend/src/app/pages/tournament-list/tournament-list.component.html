@@ -1,0 +1,27 @@
+<h1>Tournois</h1>
+<p class="muted intro">Les tournois publics organisés sur le site. Cliquez sur un tournoi pour voir son classement.</p>
+
+<p class="muted" *ngIf="loading">Chargement…</p>
+<div class="alert alert-error" *ngIf="error">{{ error }}</div>
+
+<section class="card" *ngFor="let section of sections">
+  <h2>
+    {{ section.title }}
+    <span class="count">{{ section.tournaments.length }}</span>
+  </h2>
+  <p class="muted" *ngIf="section.tournaments.length === 0">{{ section.empty }}</p>
+  <ul class="tournament-list" *ngIf="section.tournaments.length > 0">
+    <li *ngFor="let t of section.tournaments; trackBy: trackById">
+      <a class="tournament-item" [routerLink]="['/tournaments', t.id]">
+        <span class="tournament-title">
+          {{ t.name }}
+          <span class="badge badge-live" *ngIf="progressLabel(t) as progress">{{ progress }}</span>
+        </span>
+        <span class="muted tournament-meta">
+          {{ formatLabel(t) }} · {{ t.teamCount }} coach{{ t.teamCount > 1 ? 's' : '' }} · organisé par
+          {{ t.organizerCoachName }}
+        </span>
+      </a>
+    </li>
+  </ul>
+</section>

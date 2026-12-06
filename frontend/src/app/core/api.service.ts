@@ -2,6 +2,8 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import type {
+  TournamentListing,
+  UpdateDisplaySettingsRequest,
   AdminTournamentView,
   AssignTeamPoolRequest,
   UpdatePoolRequest,
@@ -61,6 +63,10 @@ function authParams(auth: Auth): Record<string, string> {
 export class ApiService {
   private readonly http = inject(HttpClient);
 
+  listPublicTournaments() {
+    return firstValueFrom(this.http.get<TournamentListing[]>(`${API_BASE}/tournaments`));
+  }
+
   createTournament(body: CreateTournamentRequest) {
     return firstValueFrom(this.http.post<CreateTournamentResponse>(`${API_BASE}/tournaments`, body));
   }
@@ -83,6 +89,12 @@ export class ApiService {
   listBackups(tournamentId: string, token: string) {
     return firstValueFrom(
       this.http.get<ListBackupsResponse>(`${API_BASE}/tournaments/${tournamentId}/backups`, { params: { token } })
+    );
+  }
+
+  restoreBackup(tournamentId: string, token: string, index: number) {
+    return firstValueFrom(
+      this.http.post<AdminTournamentView>(`${API_BASE}/tournaments/${tournamentId}/backups/${index}/restore`, {}, { params: { token } })
     );
   }
 
@@ -112,11 +124,11 @@ export class ApiService {
     );
   }
 
-  updateDisplaySettings(tournamentId: string, token: string, showTeamNames: boolean) {
+  updateDisplaySettings(tournamentId: string, token: string, settings: UpdateDisplaySettingsRequest) {
     return firstValueFrom(
       this.http.patch<AdminTournamentView>(
         `${API_BASE}/tournaments/${tournamentId}/display-settings`,
-        { showTeamNames },
+        settings,
         { params: { token } }
       )
     );

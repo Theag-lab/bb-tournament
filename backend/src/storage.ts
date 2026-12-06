@@ -1,6 +1,7 @@
 import { CopyObjectCommand, GetObjectCommand, ListObjectsV2Command, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import type { Tournament, TournamentBackupSummary } from '@bb-tournament/shared';
 import { conflict, notFound } from './errors';
+import { syncPublicListing } from './tournamentIndex';
 
 const s3 = new S3Client({});
 const BUCKET = process.env.DATA_BUCKET_NAME;
@@ -80,6 +81,7 @@ export async function createTournament(data: Tournament): Promise<void> {
     }
     throw e;
   }
+  await syncPublicListing(data);
 }
 
 export async function getTournament(id: string): Promise<Tournament> {
@@ -102,6 +104,7 @@ export async function updateTournament<T>(
     const result = mutator(data);
     try {
       await saveTournament(id, data, etag);
+      await syncPublicListing(data);
       return result;
     } catch (e) {
       if (e instanceof S3PreconditionFailed && attempt < maxAttempts) continue;

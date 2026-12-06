@@ -464,6 +464,11 @@ export interface Tournament {
   // where a stat table already has a race column), useful when team name is just a duplicate of
   // the coach name (e.g. after a bulk CSV import). Admin-only management screens are unaffected.
   showTeamNames: boolean;
+  /**
+   * Listed on the public tournaments page (/tournaments). Checked by default at creation; absent
+   * (= not listed) on tournaments created before the page existed.
+   */
+  isPublic?: boolean;
   mode: TournamentMode;
   roundCount: number | null; // null for ladder mode and pools_knockout mode, required otherwise
   rounds: RoundInfo[];
@@ -644,6 +649,7 @@ export interface PublicTournament {
   requireRosterValidation: boolean;
   requireResultConfirmation: boolean;
   showTeamNames: boolean;
+  isPublic: boolean;
   mode: TournamentMode;
   roundCount: number | null;
   rounds: RoundInfo[]; // launched rounds only
@@ -684,6 +690,7 @@ export interface AdminTournamentView {
   requireRosterValidation: boolean;
   requireResultConfirmation: boolean;
   showTeamNames: boolean;
+  isPublic: boolean;
   mode: TournamentMode;
   roundCount: number | null;
   rounds: RoundInfo[]; // all rounds, including drafts
@@ -736,8 +743,10 @@ export interface UpdateTournamentOrganizerRequest {
   organizerCoachName: string;
 }
 
+/** Each field is optional: only the ones sent are changed. */
 export interface UpdateDisplaySettingsRequest {
-  showTeamNames: boolean;
+  showTeamNames?: boolean;
+  isPublic?: boolean;
 }
 
 export interface UpdateResultValidationSettingsRequest {
@@ -756,6 +765,7 @@ export interface CreateTournamentRequest {
   id?: string; // admin-chosen tournament id (becomes the public URL); random UUID if omitted
   requireRosterValidation?: boolean;
   requireResultConfirmation?: boolean; // defaults to true (double validation) when omitted
+  isPublic?: boolean; // listed on the public tournaments page; defaults to true when omitted
   mode?: TournamentMode;
   roundCount?: number; // required when mode !== 'ladder' and mode !== 'pools_knockout'
   format?: TournamentFormat;
@@ -1070,8 +1080,7 @@ export const RACE_TO_NAF_TEAM: Record<(typeof RACES)[number], string | null> = {
   Khorne: 'Khorne',
   Lizardmen: 'Lizardmen',
   'Necromantic Horror': 'Necromantic Horror',
-  // No NAF roster of its own yet: recorded as Goblin for now.
-  'Night Goblins': 'Goblin',
+  'Night Goblins': 'Night Goblins',
   Norse: 'Norse',
   Nurgle: "Nurgle",
   Ogres: 'Ogre',

@@ -8,6 +8,10 @@
     <a class="site-brand" [class.site-brand-desktop-only]="!!tournamentName" href="https://bb-tournament.eu">🏈 BB-tournament.eu</a>
   </div>
   <a class="tournament-name" *ngIf="tournamentName" [routerLink]="brandLink">{{ tournamentName }}</a>
+  <nav class="site-nav" *ngIf="!tournamentId" aria-label="Menu principal">
+    <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Créer un tournoi</a>
+    <a routerLink="/tournaments" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Tournois</a>
+  </nav>
   <div class="header-actions">
     <button
       type="button"

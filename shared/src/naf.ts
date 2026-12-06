@@ -8,8 +8,12 @@ import { RACE_TO_NAF_TEAM, type Challenge, type Team, type Tournament } from './
  */
 const NON_NAF_COACH_NAME = 'non-NAF';
 const NON_NAF_COACH_NUMBER = '9';
-/** Declared when the non-NAF opponents folded into the generic coach played more than one race. */
-const MULTI_RACE_LABEL = 'Multi-race';
+/**
+ * The generic non-NAF coach's declared team in <coaches>: always the NAF's "Multiple Races", since
+ * several real coaches are folded into it. Each game then states the race actually played in a
+ * <team> tag inside its <playerRecord> (NAF upload format, Tournament Director blog, August 2023).
+ */
+const MULTI_RACE_LABEL = 'Multiple Races';
 
 function escapeXml(value: string): string {
   return value
@@ -26,12 +30,9 @@ function nafTeamLabel(team: Team): string | null {
   return RACE_TO_NAF_TEAM[team.race as keyof typeof RACE_TO_NAF_TEAM] ?? null;
 }
 
-/** The generic non-NAF coach's declared team: the single real race if every non-NAF opponent
- * folded into it played the same one, otherwise the NAF's "Multi-race" declaration. */
-function nonNafTeamLabel(races: Set<Team['race']>): string {
-  if (races.size !== 1) return MULTI_RACE_LABEL;
-  const [race] = races;
-  return RACE_TO_NAF_TEAM[race as keyof typeof RACE_TO_NAF_TEAM] ?? MULTI_RACE_LABEL;
+/** The race a team played, as a NAF label, for the per-game <team> tag. */
+function playedRaceLabel(team: Team): string {
+  return RACE_TO_NAF_TEAM[team.race as keyof typeof RACE_TO_NAF_TEAM] ?? team.race;
 }
 
 /**
@@ -57,20 +58,13 @@ export function buildNafExport(tournament: Tournament): string {
     (c): c is Challenge & { result: NonNullable<Challenge['result']> } => c.status === 'completed' && c.result !== null
   );
 
-  // Every non-NAF team that ever faces a NAF-registered team in an exported match is folded into
-  // the single generic "non-NAF" coach entry — collect their races to decide whether that coach's
-  // declared team is one specific race or "Multi-race".
-  const nonNafRaces = new Set<Team['race']>();
-  for (const c of completedGames) {
+  // Every non-NAF team that faces a NAF-registered team in an exported match is folded into the
+  // single generic "non-NAF" coach entry.
+  const usesGenericNonNafCoach = completedGames.some((c) => {
     const team1 = tournament.teams.find((t) => t.id === c.team1Id);
     const team2 = tournament.teams.find((t) => t.id === c.team2Id);
-    if (!team1 || !team2) continue;
-    const eligible1 = eligibleTeams.has(team1.id);
-    const eligible2 = eligibleTeams.has(team2.id);
-    if (eligible1 === eligible2) continue; // both NAF-registered (normal) or both non-NAF (nothing to report)
-    nonNafRaces.add((eligible1 ? team2 : team1).race);
-  }
-  const usesGenericNonNafCoach = nonNafRaces.size > 0;
+    return !!team1 && !!team2 && eligibleTeams.has(team1.id) !== eligibleTeams.has(team2.id);
+  });
 
   const coachesXml = [
     ...tournament.teams
@@ -84,7 +78,7 @@ export function buildNafExport(tournament: Tournament): string {
     ...(usesGenericNonNafCoach
       ? [
           `<coach><name>${escapeXml(NON_NAF_COACH_NAME)}</name><number>${NON_NAF_COACH_NUMBER}</number><team>${escapeXml(
-            nonNafTeamLabel(nonNafRaces)
+            MULTI_RACE_LABEL
           )}</team></coach>`,
         ]
       : []),
@@ -103,7 +97,7 @@ export function buildNafExport(tournament: Tournament): string {
       const playerRecord = (team: Team, eligible: boolean, td: number, cas: number) =>
         `<playerRecord><name>${escapeXml(eligible ? team.coachName : NON_NAF_COACH_NAME)}</name><number>${escapeXml(
           eligible ? team.nafNumber! : NON_NAF_COACH_NUMBER
-        )}</number><teamRating>100</teamRating><touchDowns>${td}</touchDowns><badlyHurt>${cas}</badlyHurt></playerRecord>`;
+        )}</number><teamRating>100</teamRating><team>${escapeXml(playedRaceLabel(team))}</team><touchDowns>${td}</touchDowns><badlyHurt>${cas}</badlyHurt></playerRecord>`;
 
       return (
         `<game><timeStamp>${escapeXml(timeStamp)}</timeStamp>` +

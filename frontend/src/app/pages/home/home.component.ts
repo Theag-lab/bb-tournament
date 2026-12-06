@@ -149,6 +149,7 @@ export class HomeComponent implements OnInit, OnDestroy {
   qualifiersPerPool = 2;
   requireRosterValidation = false;
   requireResultConfirmation = true;
+  isPublic = true;
 
   busy = false;
   error: string | null = null;
@@ -271,6 +272,7 @@ export class HomeComponent implements OnInit, OnDestroy {
         id: this.id.trim(),
         requireRosterValidation: this.requireRosterValidation,
         requireResultConfirmation: this.requireResultConfirmation,
+        isPublic: this.isPublic,
         format: this.format,
         mode: this.format === 'individual' ? this.mode : undefined,
         roundCount: this.needsRoundCount ? this.roundCount : undefined,

@@ -6,3 +6,4 @@ export * from './textMatch';
 export * from './password';
 export * from './roundRobin';
 export * from './tiebreakerDisplay';
+export * from './tournamentListing';

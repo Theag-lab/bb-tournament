@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { Component, HostListener, OnDestroy, OnInit, inject } from '@angular/core';
-import { NavigationEnd, Router, RouterLink, type ActivatedRouteSnapshot } from '@angular/router';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, type ActivatedRouteSnapshot } from '@angular/router';
 import { Subscription, filter } from 'rxjs';
 import { renderMarkdown } from '../../core/markdown';
 import { SITE_INFO_MARKDOWN } from '../../core/site-info';
@@ -10,7 +10,7 @@ import { ThemeService } from '../../core/theme';
 @Component({
   selector: 'app-header',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, RouterLinkActive],
   templateUrl: './header.component.html',
   styleUrl: './header.component.scss',
 })

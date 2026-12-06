@@ -139,15 +139,17 @@ describe('buildNafExport — non-NAF opponents (generic coach #9)', () => {
     );
     // Real NAF coach untouched.
     assert.match(xml, /<coach><name>Alice<\/name><number>111<\/number><team>Orc<\/team><\/coach>/);
-    // Generic coach declared once, with the actual (single) non-NAF opponent's race.
-    assert.match(xml, /<coach><name>non-NAF<\/name><number>9<\/number><team>Dwarf<\/team><\/coach>/);
-    // The game itself is exported (not dropped), with real stats but the generic identity for Bob.
+    // Generic coach declared once, always as Multiple Races (the NAF wants the real race per game).
+    assert.match(xml, /<coach><name>non-NAF<\/name><number>9<\/number><team>Multiple Races<\/team><\/coach>/);
+    // The game itself is exported (not dropped), with real stats but the generic identity for Bob,
+    // and each side's race actually played in that game.
     assert.match(xml, /<game>/);
-    assert.match(xml, /<name>non-NAF<\/name><number>9<\/number><teamRating>100<\/teamRating><touchDowns>1<\/touchDowns>/);
+    assert.match(xml, /<name>Alice<\/name><number>111<\/number><teamRating>100<\/teamRating><team>Orc<\/team><touchDowns>2<\/touchDowns>/);
+    assert.match(xml, /<name>non-NAF<\/name><number>9<\/number><teamRating>100<\/teamRating><team>Dwarf<\/team><touchDowns>1<\/touchDowns>/);
     assert.doesNotMatch(xml, /<name>Bob<\/name>/);
   });
 
-  test('multiple non-NAF opponents with the same race are declared under that one race, not Multi-race', () => {
+  test('non-NAF opponents sharing a race: still one Multiple Races coach, the race given per game', () => {
     const naf1 = team({ id: 'n1', coachName: 'Alice', race: 'Orc', nafNumber: '111' });
     const naf2 = team({ id: 'n2', coachName: 'Carl', race: 'Human', nafNumber: '333' });
     const nonNaf1 = team({ id: 'x1', coachName: 'Bob', race: 'Dwarf', nafNumber: null });
@@ -158,13 +160,13 @@ describe('buildNafExport — non-NAF opponents (generic coach #9)', () => {
         challenges: [completedChallenge('n1', 'x1'), completedChallenge('n2', 'x2')],
       })
     );
-    assert.match(xml, /<coach><name>non-NAF<\/name><number>9<\/number><team>Dwarf<\/team><\/coach>/);
-    assert.doesNotMatch(xml, /Multi-race/);
+    assert.match(xml, /<coach><name>non-NAF<\/name><number>9<\/number><team>Multiple Races<\/team><\/coach>/);
+    assert.equal((xml.match(/<team>Multiple Races<\/team>/g) ?? []).length, 1); // never in game data
     // Only one generic coach entry, even though two different non-NAF teams used it.
     assert.equal((xml.match(/<name>non-NAF<\/name>/g) ?? []).length, 3); // 1 in <coaches> + 2 playerRecords
   });
 
-  test('non-NAF opponents with different races are declared as Multi-race', () => {
+  test('non-NAF opponents with different races are declared as Multiple Races', () => {
     const naf1 = team({ id: 'n1', coachName: 'Alice', race: 'Orc', nafNumber: '111' });
     const naf2 = team({ id: 'n2', coachName: 'Carl', race: 'Human', nafNumber: '333' });
     const nonNaf1 = team({ id: 'x1', coachName: 'Bob', race: 'Dwarf', nafNumber: null });
@@ -175,7 +177,9 @@ describe('buildNafExport — non-NAF opponents (generic coach #9)', () => {
         challenges: [completedChallenge('n1', 'x1'), completedChallenge('n2', 'x2')],
       })
     );
-    assert.match(xml, /<coach><name>non-NAF<\/name><number>9<\/number><team>Multi-race<\/team><\/coach>/);
+    assert.match(xml, /<coach><name>non-NAF<\/name><number>9<\/number><team>Multiple Races<\/team><\/coach>/);
+    assert.match(xml, /<name>non-NAF<\/name><number>9<\/number><teamRating>100<\/teamRating><team>Dwarf<\/team>/);
+    assert.match(xml, /<name>non-NAF<\/name><number>9<\/number><teamRating>100<\/teamRating><team>Skaven<\/team>/);
   });
 
   test('no generic coach is added when every match is either fully NAF or fully non-NAF', () => {
@@ -204,11 +208,12 @@ describe('buildNafExport — Skinks', () => {
 });
 
 describe('buildNafExport — Night Goblins', () => {
-  test('a Night Goblins coach is exported as Goblin', () => {
+  test('a Night Goblins coach is exported as Night Goblins, now a NAF race of its own', () => {
     const t1 = team({ id: 't1', coachName: 'Alice', race: 'Night Goblins', nafNumber: '111' });
     const t2 = team({ id: 't2', coachName: 'Bob', race: 'Dwarf', nafNumber: '222' });
     const xml = buildNafExport(baseTournament({ teams: [t1, t2], challenges: [completedChallenge('t1', 't2')] }));
-    assert.match(xml, /Goblin/);
-    assert.doesNotMatch(xml, /Night/);
+    assert.match(xml, /<coach><name>Alice<\/name><number>111<\/number><team>Night Goblins<\/team><\/coach>/);
+    assert.match(xml, /<teamRating>100<\/teamRating><team>Night Goblins<\/team>/);
+    assert.doesNotMatch(xml, /<team>Goblin<\/team>/);
   });
 });

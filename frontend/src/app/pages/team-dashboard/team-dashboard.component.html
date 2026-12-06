@@ -186,14 +186,6 @@
     </ng-container>
   </section>
 
-  <section class="card" *ngIf="!canChallenge && tournament.mode !== 'ladder'">
-    <h2>Défier un adversaire</h2>
-    <p class="muted" *ngIf="tournament.mode === 'swiss'">
-      Ce tournoi est en format rondes suisses : les rondes sont générées et appariées par l'organisateur, pas de
-      défi libre.
-    </p>
-  </section>
-
   <ng-container *ngIf="myChallenges.length === 0" [ngTemplateOutlet]="challengesCard"></ng-container>
 
   <ng-template #challengesCard>

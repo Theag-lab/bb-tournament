@@ -79,6 +79,7 @@
     <button
       type="button"
       class="tab-btn"
+      *ngIf="t.mode === 'ladder'"
       [class.active]="activeAdminTab === 'challenges'"
       (click)="activeAdminTab = 'challenges'"
     >
@@ -135,10 +136,23 @@
       </button>
     </section>
 
-    <section class="card" *ngIf="t.format !== 'team'">
+    <section class="card">
       <h2>Affichage public</h2>
       <div class="alert alert-error" *ngIf="displaySettingsError">{{ displaySettingsError }}</div>
       <label class="checkbox-field">
+        <input
+          type="checkbox"
+          name="isPublic"
+          [ngModel]="t.isPublic"
+          [disabled]="savingDisplaySettings"
+          (ngModelChange)="setIsPublic($event)"
+        />
+        <span>
+          Tournoi public
+          <span class="muted">— affiché sur la page « Tournois » du site (à venir, en cours, terminés).</span>
+        </span>
+      </label>
+      <label class="checkbox-field" *ngIf="t.format !== 'team'">
         <input
           type="checkbox"
           name="showTeamNames"
@@ -844,7 +858,7 @@
     </section>
   </ng-container>
 
-  <ng-container *ngIf="activeAdminTab === 'challenges'">
+  <ng-container *ngIf="activeAdminTab === 'challenges' && t.mode === 'ladder'">
     <section class="card">
       <h2>Défis libres ({{ freeChallenges().length }})</h2>
 
@@ -1486,6 +1500,9 @@
         manuellement à tout moment. Les backups sont des instances du tournoi à part entières et navigable. Vous pouvez aussi utiliser les backup pour tester, mais cela altère le backup.
       </p>
       <div class="alert alert-error" *ngIf="backupsError">{{ backupsError }}</div>
+      <div class="alert alert-success" *ngIf="restoredBackupIndex !== null">
+        Sauvegarde #{{ restoredBackupIndex }} restaurée : le tournoi est revenu à cet état.
+      </div>
 
       <button type="button" class="btn btn-primary" [disabled]="creatingBackup" (click)="createBackup()">
         {{ creatingBackup ? 'Création…' : 'Créer une sauvegarde maintenant' }}
@@ -1506,10 +1523,19 @@
             <tr *ngFor="let backup of backups">
               <td>{{ tournamentId }}-bkp-{{ backup.index }}</td>
               <td>{{ backup.createdAt | date: 'medium' }}</td>
-              <td>
+              <td class="actions">
                 <a class="btn" [href]="'/tournaments/' + tournamentId + '-bkp-' + backup.index + '/admin/' + token">
                   Lien admin
                 </a>
+                <button
+                  type="button"
+                  class="btn btn-danger"
+                  *ngIf="!backupInfo"
+                  [disabled]="restoringBackup"
+                  (click)="askRestoreBackup(backup)"
+                >
+                  Restaurer
+                </button>
               </td>
             </tr>
           </tbody>
@@ -1529,6 +1555,26 @@
       </a>
     </section>
   </ng-container>
+
+  <div class="modal-backdrop" *ngIf="restoreCandidate as rb" (click)="cancelRestoreBackup()">
+    <section class="card restore-dialog" role="alertdialog" aria-labelledby="restore-title" (click)="$event.stopPropagation()">
+      <h2 id="restore-title">⚠️ Restaurer la sauvegarde #{{ rb.index }} ?</h2>
+      <p>
+        Le tournoi va être remplacé par son état du <strong>{{ rb.createdAt | date: 'medium' }}</strong>. Tout ce qui a
+        été fait depuis — résultats, rondes, inscriptions, réglages — sera <strong>définitivement perdu</strong>.
+      </p>
+      <p class="alert alert-error"><strong>Cette action est irréversible.</strong></p>
+      <p class="muted">
+        Pour pouvoir revenir en arrière, créez d'abord une sauvegarde de l'état actuel.
+      </p>
+      <div class="actions">
+        <button type="button" class="btn" [disabled]="restoringBackup" (click)="cancelRestoreBackup()">Annuler</button>
+        <button type="button" class="btn btn-danger" [disabled]="restoringBackup" (click)="confirmRestoreBackup()">
+          {{ restoringBackup ? 'Restauration…' : 'Restaurer définitivement' }}
+        </button>
+      </div>
+    </section>
+  </div>
 
   <div class="modal-backdrop lightbox-backdrop" *ngIf="lightboxImageUrl as imgUrl" (click)="closeImageLightbox()">
     <button type="button" class="btn lightbox-close" (click)="closeImageLightbox()">Fermer</button>

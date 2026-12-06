@@ -94,6 +94,7 @@ export function toPublicTournament(t: Tournament, viewerTeamId: string | null = 
     requireRosterValidation: t.requireRosterValidation,
     requireResultConfirmation: t.requireResultConfirmation ?? true,
     showTeamNames: t.showTeamNames ?? true,
+    isPublic: t.isPublic ?? false,
     mode: t.mode,
     roundCount: t.roundCount,
     // Round metadata (number + draft/launched status) never leaks pairing details, so it's
@@ -163,6 +164,7 @@ export function toAdminTournamentView(t: Tournament): AdminTournamentView {
     requireRosterValidation: t.requireRosterValidation,
     requireResultConfirmation: t.requireResultConfirmation ?? true,
     showTeamNames: t.showTeamNames ?? true,
+    isPublic: t.isPublic ?? false,
     mode: t.mode,
     roundCount: t.roundCount,
     rounds: t.rounds,

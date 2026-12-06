@@ -59,6 +59,7 @@ import {
   type UpdateTournamentOrganizerRequest,
 } from '@bb-tournament/shared';
 import * as storage from '../storage';
+import { readPublicListings } from '../tournamentIndex';
 import { requireAdmin } from '../auth';
 import { toAdminTournamentView, toPublicTournament } from '../sanitize';
 import { mergeSquadScoring } from './squads';
@@ -285,6 +286,7 @@ export async function createTournament(c: Context) {
     requireRosterValidation: body?.requireRosterValidation === true,
     requireResultConfirmation: body?.requireResultConfirmation !== false,
     showTeamNames: true,
+    isPublic: body?.isPublic !== false,
     mode,
     roundCount,
     rounds: [],
@@ -321,6 +323,14 @@ export async function createTournament(c: Context) {
     adminToken: tournament.adminToken,
   };
   return c.json(response, 201);
+}
+
+/**
+ * The public tournaments page: every tournament its admin listed (isPublic), with its status.
+ * Backups (`<id>-bkp-<N>`) are full tournament objects too, but never listed.
+ */
+export async function listPublicTournaments(c: Context) {
+  return c.json(await readPublicListings());
 }
 
 export async function getPublicTournament(c: Context) {
@@ -383,11 +393,16 @@ export async function updateDisplaySettings(c: Context) {
   const id = c.req.param('tournamentId')!;
   const token = c.req.query('token');
   const body = await c.req.json<UpdateDisplaySettingsRequest>().catch(() => null);
-  if (typeof body?.showTeamNames !== 'boolean') throw badRequest('showTeamNames must be a boolean');
+  const showTeamNames = body?.showTeamNames;
+  const isPublic = body?.isPublic;
+  if (showTeamNames !== undefined && typeof showTeamNames !== 'boolean') throw badRequest('showTeamNames must be a boolean');
+  if (isPublic !== undefined && typeof isPublic !== 'boolean') throw badRequest('isPublic must be a boolean');
+  if (showTeamNames === undefined && isPublic === undefined) throw badRequest('showTeamNames or isPublic is required');
 
   await storage.updateTournament(id, (t) => {
     requireAdmin(t, token);
-    t.showTeamNames = body.showTeamNames;
+    if (showTeamNames !== undefined) t.showTeamNames = showTeamNames;
+    if (isPublic !== undefined) t.isPublic = isPublic;
   });
 
   const tournament = await storage.getTournament(id);

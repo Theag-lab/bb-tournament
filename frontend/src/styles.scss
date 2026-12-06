@@ -307,6 +307,12 @@ table {
   color: var(--warning);
 }
 
+.alert-success {
+  background: rgba(46, 160, 106, 0.12);
+  border: 1px solid var(--success);
+  color: var(--success);
+}
+
 .muted {
   color: var(--text-muted);
 }

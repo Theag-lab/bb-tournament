@@ -272,6 +272,16 @@
 }
 
 // Mobile: no warning box, just the explicit green button, full width.
+.restore-dialog {
+  max-width: 32rem;
+  width: 100%;
+  margin: 0;
+
+  h2 {
+    margin-top: 0;
+  }
+}
+
 @media (max-width: 640px) {
   .launch-banner {
     padding: 0;

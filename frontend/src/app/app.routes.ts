@@ -6,6 +6,11 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/home/home.component').then((m) => m.HomeComponent),
   },
   {
+    path: 'tournaments',
+    pathMatch: 'full',
+    loadComponent: () => import('./pages/tournament-list/tournament-list.component').then((m) => m.TournamentListComponent),
+  },
+  {
     path: 'tournaments/:tournamentId',
     loadComponent: () => import('./pages/scoreboard/scoreboard.component').then((m) => m.ScoreboardComponent),
   },

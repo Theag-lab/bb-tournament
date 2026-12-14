@@ -758,7 +758,12 @@ export class ScoreboardComponent implements OnInit, OnDestroy {
     const id = this.selectedTeam.id;
     return (this.tournament?.challenges.filter((c) => c.team1Id === id || c.team2Id === id) ?? [])
       .slice()
-      .sort((a, b) => (b.result?.playedAt ?? b.updatedAt).localeCompare(a.result?.playedAt ?? a.updatedAt));
+      // Latest round first (R5, R4… R1); free challenges (no round) after, most recently played first.
+      .sort(
+        (a, b) =>
+          (b.round ?? -1) - (a.round ?? -1) ||
+          (b.result?.playedAt ?? b.updatedAt).localeCompare(a.result?.playedAt ?? a.updatedAt)
+      );
   }
 
   selectedSquad: Squad | null = null;

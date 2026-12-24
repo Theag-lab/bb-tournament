@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import {
   MAX_POOL_SIZE,
   MAX_QUALIFIERS_PER_POOL,
@@ -48,7 +48,7 @@ const CAROUSEL_INTERVAL_MS = 5000;
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, RouterLink],
   templateUrl: './home.component.html',
   styleUrl: './home.component.scss',
 })
@@ -157,7 +157,6 @@ export class HomeComponent implements OnInit, OnDestroy {
   createdAdminToken: string | null = null;
   createdTournamentId: string | null = null;
 
-  joinTournamentId = '';
   copied = false;
 
   stepIndex = 0;
@@ -317,21 +316,6 @@ export class HomeComponent implements OnInit, OnDestroy {
         state: { justCreated: true },
       });
     }
-  }
-
-  joinExisting(): void {
-    const raw = this.joinTournamentId.trim();
-    if (!raw) return;
-    let id = raw;
-    try {
-      // Accept a full scoreboard/admin URL, extracting the id right after "/tournaments/".
-      const segments = new URL(raw).pathname.split('/').filter(Boolean);
-      const index = segments.indexOf('tournaments');
-      if (index !== -1 && segments[index + 1]) id = segments[index + 1];
-    } catch {
-      // Not a URL — treat the raw input as the id itself (works for both legacy UUIDs and slugs).
-    }
-    this.router.navigate(['/tournaments', id]);
   }
 
   async copyAdminLink(): Promise<void> {

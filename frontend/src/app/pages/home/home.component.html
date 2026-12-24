@@ -6,7 +6,7 @@
   </p>
   <div class="hero-actions">
     <a class="btn btn-primary btn-lg" href="#create">Créer mon tournoi</a>
-    <a class="btn btn-lg" href="#join">J'ai déjà un tournoi</a>
+    <a class="btn btn-lg" routerLink="/tournaments">J'ai déjà un tournoi</a>
   </div>
   <ul class="hero-stats">
     <li><strong>0 €</strong><span>prix coutant - AWS free tier</span></li>
@@ -403,13 +403,3 @@
   <button type="button" class="btn btn-primary" (click)="goToScoreboard()">Voir le tableau des scores</button>
 </section>
 
-<section class="card" id="join">
-  <h2>Rejoindre un tournoi existant</h2>
-  <div class="field">
-    <label for="join-id">Identifiant du tournoi</label>
-    <input id="join-id" name="joinId" [(ngModel)]="joinTournamentId" placeholder="Collez l'identifiant ou l'URL" />
-  </div>
-  <button type="button" class="btn" (click)="joinExisting()" [disabled]="!joinTournamentId.trim()">
-    Ouvrir le tableau des scores
-  </button>
-</section>

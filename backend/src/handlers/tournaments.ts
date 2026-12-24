@@ -57,6 +57,8 @@ import {
   type UpdateDisplaySettingsRequest,
   type UpdateResultValidationSettingsRequest,
   type UpdateTournamentOrganizerRequest,
+  ROSTER_RULESET_LABELS,
+  type UpdateRosterRulesetRequest,
 } from '@bb-tournament/shared';
 import * as storage from '../storage';
 import { readPublicListings } from '../tournamentIndex';
@@ -403,6 +405,24 @@ export async function updateDisplaySettings(c: Context) {
     requireAdmin(t, token);
     if (showTeamNames !== undefined) t.showTeamNames = showTeamNames;
     if (isPublic !== undefined) t.isPublic = isPublic;
+  });
+
+  const tournament = await storage.getTournament(id);
+  return c.json(toAdminTournamentView(tournament));
+}
+
+export async function updateRosterRuleset(c: Context) {
+  const id = c.req.param('tournamentId')!;
+  const token = c.req.query('token');
+  const body = await c.req.json<UpdateRosterRulesetRequest>().catch(() => null);
+  const rosterRuleset = body?.rosterRuleset ?? null;
+  if (rosterRuleset !== null && !(rosterRuleset in ROSTER_RULESET_LABELS)) {
+    throw badRequest(`rosterRuleset must be null or one of: ${Object.keys(ROSTER_RULESET_LABELS).join(', ')}`);
+  }
+
+  await storage.updateTournament(id, (t) => {
+    requireAdmin(t, token);
+    t.rosterRuleset = rosterRuleset;
   });
 
   const tournament = await storage.getTournament(id);

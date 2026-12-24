@@ -22,6 +22,8 @@ import type {
   PublicTournament,
   ResolveTeamResponse,
   ConfirmRosterImageUploadRequest,
+  RosterRulesetId,
+  UpdateRosterRulesetRequest,
   RosterImageUploadUrlRequest,
   RosterImageUploadUrlResponse,
   RosterStatus,
@@ -269,6 +271,23 @@ export class ApiService {
         `${API_BASE}/tournaments/${tournamentId}/teams/${teamId}/roster-image/confirm`,
         body,
         { params: authParams(auth) }
+      )
+    );
+  }
+
+  updateRosterRuleset(tournamentId: string, token: string, rosterRuleset: RosterRulesetId | null) {
+    const body: UpdateRosterRulesetRequest = { rosterRuleset };
+    return firstValueFrom(
+      this.http.patch<AdminTournamentView>(`${API_BASE}/tournaments/${tournamentId}/roster-ruleset`, body, { params: { token } })
+    );
+  }
+
+  rereadRosterSheet(tournamentId: string, teamId: string, token: string) {
+    return firstValueFrom(
+      this.http.post<AdminTournamentView>(
+        `${API_BASE}/tournaments/${tournamentId}/teams/${teamId}/roster-sheet/read`,
+        {},
+        { params: { token } }
       )
     );
   }

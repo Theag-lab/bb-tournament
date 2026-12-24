@@ -43,6 +43,12 @@ import {
   roundSquadOpponents,
   triangleThirdSquad,
   type UpdateDisplaySettingsRequest,
+  ROSTER_RULESET_LABELS,
+  type AnalysedPlayer,
+  type BoughtSkill,
+  type RosterCheckView,
+  type RosterRulesetId,
+  type RosterSheetAnalysis,
 } from '@bb-tournament/shared';
 import { CurrentTournamentService } from '../../core/current-tournament.service';
 import { ApiService } from '../../core/api.service';
@@ -690,6 +696,52 @@ export class AdminDashboardComponent implements OnInit, OnDestroy {
       return updated ? { ...adminTeam, ...updated } : adminTeam;
     });
     this.tournament = { ...this.tournament, teams, challenges: pub.challenges, standings: pub.standings };
+  }
+
+  rereadingRosterTeamId: string | null = null;
+
+  async rereadRosterSheet(teamId: string): Promise<void> {
+    this.rereadingRosterTeamId = teamId;
+    this.actionError = null;
+    try {
+      this.tournament = await this.api.rereadRosterSheet(this.tournamentId, teamId, this.token);
+    } catch (err) {
+      this.actionError = extractErrorMessage(err);
+    } finally {
+      this.rereadingRosterTeamId = null;
+    }
+  }
+
+  rosterIssueCount(check: RosterCheckView, level: 'error' | 'warning'): number {
+    return check.issues.filter((i) => i.level === level).length;
+  }
+
+  readonly rosterRulesetOptions = Object.entries(ROSTER_RULESET_LABELS) as [RosterRulesetId, string][];
+  rosterRulesetBusy = false;
+
+  async setRosterRuleset(value: string): Promise<void> {
+    this.rosterRulesetBusy = true;
+    this.actionError = null;
+    try {
+      this.tournament = await this.api.updateRosterRuleset(this.tournamentId, this.token, (value || null) as RosterRulesetId | null);
+    } catch (err) {
+      this.actionError = extractErrorMessage(err);
+    } finally {
+      this.rosterRulesetBusy = false;
+    }
+  }
+
+  gold(n: number): string {
+    return `${Math.round(n / 1000)}k`;
+  }
+
+  playersWithBoughtSkills(analysis: RosterSheetAnalysis): AnalysedPlayer[] {
+    return analysis.players.filter((p) => p.boughtSkills.length > 0);
+  }
+
+  boughtSkillLabel(skill: BoughtSkill): string {
+    const access = skill.access === 'primary' ? 'principale' : skill.access === 'secondary' ? 'secondaire' : 'interdite';
+    return `${skill.nameFr} (${access}${skill.elite ? ', élite' : ''})`;
   }
 
   async setRosterStatus(teamId: string, status: 'validated' | 'created'): Promise<void> {

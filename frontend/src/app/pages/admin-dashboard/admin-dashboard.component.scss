@@ -57,6 +57,33 @@
   min-width: 200px;
 }
 
+.roster-check {
+  margin-top: 0.75rem;
+  font-size: 0.9rem;
+
+  p {
+    margin: 0 0 0.35rem;
+  }
+
+  details {
+    margin-bottom: 0.5rem;
+  }
+}
+
+.roster-check-issues {
+  margin: 0 0 0.5rem;
+  padding-left: 1.1rem;
+}
+
+.roster-check-ok {
+  color: var(--success);
+}
+
+.roster-check-ko,
+.roster-check-error {
+  color: var(--danger-text);
+}
+
 .pool-block {
   margin-top: 1.5rem;
 

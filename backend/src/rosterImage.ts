@@ -12,8 +12,9 @@ import {
   type Tournament,
 } from '@bb-tournament/shared';
 import * as storage from './storage';
-import { authenticateTeam, isAdmin } from './auth';
-import { toPublicTournament } from './sanitize';
+import { authenticateTeam, isAdmin, requireAdmin } from './auth';
+import { toAdminTournamentView, toPublicTournament } from './sanitize';
+import { readStoredRosterSheet } from './rosterPdf';
 import { badRequest, forbidden, notFound } from './errors';
 
 const s3 = new S3Client({});
@@ -103,14 +104,39 @@ export async function confirmUpload(c: Context) {
       throw badRequest('The roster PDF was not uploaded', 'roster_pdf_missing');
     }
   }
+  // Read the roster out of the PDF now (never fails the upload: errors are stored for the admin).
+  const rosterSheet = pdf ? await readStoredRosterSheet(tournamentId, teamId) : null;
 
   await storage.updateTournament(tournamentId, (t) => {
     assertCanManageRosterImage(t, teamId, password, token);
     const team = t.teams.find((tm) => tm.id === teamId);
     if (!team) throw notFound('Team not found');
     team.rosterImage = pdf ? { updatedAt: new Date().toISOString(), pdf: true } : { updatedAt: new Date().toISOString() };
+    team.rosterSheet = rosterSheet;
   });
 
   const tournament = await storage.getTournament(tournamentId);
   return c.json(toPublicTournament(tournament, teamId));
+}
+
+/**
+ * Admin: reads a team's roster PDF again (after a parser improvement, or for a PDF sent before
+ * the automatic check existed).
+ */
+export async function rereadRosterSheet(c: Context) {
+  const tournamentId = c.req.param('tournamentId')!;
+  const teamId = c.req.param('teamId')!;
+  const token = c.req.query('token');
+  const before = await storage.getTournament(tournamentId);
+  requireAdmin(before, token);
+  const team = before.teams.find((tm) => tm.id === teamId);
+  if (!team) throw notFound('Team not found');
+  if (!team.rosterImage?.pdf) throw badRequest('This team sent no roster PDF', 'roster_pdf_missing');
+
+  const rosterSheet = await readStoredRosterSheet(tournamentId, teamId);
+  await storage.updateTournament(tournamentId, (t) => {
+    const tm = t.teams.find((x) => x.id === teamId);
+    if (tm?.rosterImage?.pdf) tm.rosterSheet = rosterSheet;
+  });
+  return c.json(toAdminTournamentView(await storage.getTournament(tournamentId)));
 }

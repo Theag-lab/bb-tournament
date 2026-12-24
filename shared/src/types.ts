@@ -1,3 +1,6 @@
+import type { RosterSheet } from './rosterSheet';
+import type { RosterSheetAnalysis, RosterSheetIssue } from './rosterSheetAnalysis';
+import type { RulesetSummary } from './rosterRulesets';
 export type ChallengeStatus =
   | 'pending' // waiting for the challenged team to accept/decline
   | 'accepted' // match agreed, not yet played
@@ -65,6 +68,34 @@ export interface Challenge {
   updatedAt: string;
   result: MatchResult | null;
   fumbbl?: FumbblMatchLink;
+}
+
+export interface StoredRosterSheet {
+  readAt: string;
+  /** Null when the PDF couldn't be read: see `error`. */
+  sheet: RosterSheet | null;
+  /** In French, ready to show. */
+  error: string | null;
+}
+
+/** Tournament roster rulesets the automatic check knows (rosterRulesets.ts). */
+export type RosterRulesetId = 'wc2027';
+
+export const ROSTER_RULESET_LABELS: Record<RosterRulesetId, string> = {
+  wc2027: 'Coupe du Monde NAF 2027 (Rules Pack v3.2)',
+};
+
+export interface UpdateRosterRulesetRequest {
+  rosterRuleset: RosterRulesetId | null;
+}
+
+/** Admin-only: the roster sheet read from the PDF, matched against the BB2025 rosters. */
+export interface RosterCheckView extends StoredRosterSheet {
+  analysis: RosterSheetAnalysis | null;
+  /** Budgets and counts under the tournament's ruleset, when it has one. */
+  ruleset: RulesetSummary | null;
+  /** Everything found: roster, ruleset and squad rules. */
+  issues: RosterSheetIssue[];
 }
 
 export interface RosterImage {
@@ -396,6 +427,8 @@ export interface Team {
   poolId: string | null; // set when the tournament's mode is 'pools_knockout', otherwise always null
   createdAt: string;
   rosterImage: RosterImage | null;
+  /** What was read from the coach's roster PDF (rosterImage.pdf), for the automatic roster check. */
+  rosterSheet?: StoredRosterSheet | null;
   rosterStatus: RosterStatus;
   /** Created by the admin as a substitute coach (see Replacement), not registered as a squad member. */
   substitute?: boolean;
@@ -459,7 +492,9 @@ export interface Tournament {
   // accountability record (who's creating tournaments on the site) and populates the NAF export's
   // mandatory <organiser> field (previously mis-populated with the tournament name).
   organizerCoachName: string;
-  requireRosterValidation: boolean; // when true, coaches submit rosters for admin approval
+  requireRosterValidation: boolean;
+  /** Ruleset the automatic roster check applies (budgets, SPP, Star Players…); none: base checks only. */
+  rosterRuleset?: RosterRulesetId | null; // when true, coaches submit rosters for admin approval
   // When true (default), a submitted result needs the opposing coach's confirmation before it
   // counts (status goes 'awaiting_confirmation' -> 'completed'). When false, a single coach's
   // submission is immediately final (status jumps straight to 'completed', no second party) — see
@@ -686,6 +721,8 @@ export interface PublicTournament {
 
 export interface AdminTeamView extends PublicTeam {
   password: string;
+  /** Null when no PDF was sent (screenshot only) or before it was read. */
+  rosterCheck: RosterCheckView | null;
 }
 
 export interface AdminTournamentView {
@@ -694,6 +731,7 @@ export interface AdminTournamentView {
   description: string;
   organizerCoachName: string;
   requireRosterValidation: boolean;
+  rosterRuleset: RosterRulesetId | null;
   requireResultConfirmation: boolean;
   showTeamNames: boolean;
   isPublic: boolean;

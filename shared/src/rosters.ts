@@ -5,8 +5,9 @@
  * (budgets, SPP, stacks, stars…) live with each ruleset, not here. French names come from
  * rosterNamesFr.ts (shared/scripts/build-fr-names.py).
  */
-import { BB2025_ROSTERS, BB2025_SKILLS } from './rosterData';
-import { POSITION_NAMES_FR, SKILL_ALIASES_FR, SKILL_NAMES_FR } from './rosterNamesFr';
+import { BB2025_ROSTERS, BB2025_SKILLS, BB2025_STAR_PLAYERS } from './rosterData';
+import { POSITION_NAMES_FR, SKILL_ALIASES_FR, SKILL_NAMES_FR, STAR_NAMES_FR } from './rosterNamesFr';
+import { STAR_PLAYS_FOR } from './starPlayerLeagues';
 
 export type SkillCategory = 'General' | 'Agility' | 'Strength' | 'Passing' | 'Mutation' | 'Devious';
 
@@ -56,6 +57,38 @@ export interface RosterDefinition {
   apothecary: boolean;
   leagues: string[];
   specialRules: string[];
+}
+
+export interface StarPlayerDefinition {
+  name: string;
+  /** In gold pieces. */
+  cost: number;
+  ma: number;
+  st: number;
+  ag: number;
+  pa: number | null;
+  av: number;
+  /** Has Secret Weapon (caps a team's bribes in some rulesets). Other skills aren't kept: a Star
+   * Player can't be given skills. */
+  secretWeapon: boolean;
+  /** Rosters (this app's RACES) bbtc.pl lists them on, whatever the league chosen. */
+  races: string[];
+}
+
+/** Who a Star Player plays for ("Joue Pour", from the LRB: starPlayerLeagues.ts). */
+export interface StarPlayerPlaysFor {
+  /** Any team ("Toutes"), but those of `exceptLeagues`. */
+  any: boolean;
+  exceptLeagues: string[];
+  leagues: string[];
+  /** Teams with this "Favoured of …" rule (Khorne, Nurgle, Hashut…). */
+  favours: string[];
+}
+
+/** One way a team can be set up: its home league, and its Chaos god when it has to pick one. */
+export interface TeamLeagueOption {
+  league: string;
+  favour: string | null;
 }
 
 export type SkillAccess = 'primary' | 'secondary';
@@ -131,4 +164,79 @@ export function skillAccess(position: RosterPosition, skill: SkillDefinition): S
   return null;
 }
 
-export { BB2025_ROSTERS, BB2025_SKILLS };
+/** A Star Player by English or French name (case, accents and punctuation ignored). */
+export function starPlayerOf(name: string): StarPlayerDefinition | null {
+  const k = nameKey(name.replace(/\(\s*\d+\s*(vedettes|stars?)\s*\)/i, ''));
+  if (!k) return null;
+  return BB2025_STAR_PLAYERS.find((s) => nameKey(s.name) === k || nameKey(STAR_NAMES_FR[s.name] ?? '') === k) ?? null;
+}
+
+/**
+ * The Star Player(s) a printed name stands for: one, or two for a pair hired together printed on
+ * one line ("Dribl & Drull (2 vedettes)", "Grak and Crumbleberry"). Empty when not a Star Player.
+ */
+export function starPlayersIn(name: string): StarPlayerDefinition[] {
+  const one = starPlayerOf(name);
+  if (one) return [one];
+  const parts = name.replace(/\(\s*\d+\s*(vedettes|stars?)\s*\)/i, '').split(/\s+(?:&|and|et)\s+/i);
+  if (parts.length !== 2) return [];
+  // "Lucien & Valen Swift": the family name is only printed once.
+  const last = parts[1].trim().split(/\s+/).slice(1).join(' ');
+  const first = starPlayerOf(parts[0]) ?? (last ? starPlayerOf(`${parts[0]} ${last}`) : null);
+  const second = starPlayerOf(parts[1]);
+  return first && second ? [first, second] : [];
+}
+
+/** French name of a Star Player, or their English name. */
+export function starPlayerNameFr(star: StarPlayerDefinition): string {
+  return STAR_NAMES_FR[star.name] ?? star.name;
+}
+
+/** League names as French sheets print them (LRB), -> bbtc.pl's English names. */
+export const LEAGUE_NAMES_FR: Record<string, string> = {
+  'Bagarre des Terres Arides': 'Badlands Brawl',
+  'Clash du Chaos': 'Chaos Clash',
+  'Ligue des Royaumes Elfiques': 'Elven Kingdom League',
+  'Coupe du Dé à Coudre Halfling': 'Halfling Thimble Cup',
+  'Super-ligue de Lustrie': 'Lustrian Superleague',
+  'Classique du Vieux Monde': 'Old World Classic',
+  'Spot de Sylvanie': 'Sylvanian Spotlight',
+  'Défi des Bas-Fonds': 'Underworld Challenge',
+  'Ligue Sylvestre': 'Woodland League',
+  'Super-ligue du Bord du Monde': 'Worlds Edge Superleague',
+};
+
+/** English name of a league printed in English or French, or null. */
+export function leagueOf(name: string): string | null {
+  const k = nameKey(name);
+  const all = [...new Set(BB2025_ROSTERS.flatMap((r) => r.leagues))];
+  return all.find((l) => nameKey(l) === k) ?? Object.entries(LEAGUE_NAMES_FR).find(([fr]) => nameKey(fr) === k)?.[1] ?? null;
+}
+
+// Favours only gained in one of the team's leagues (LRB: "Si Clash du Chaos, alors Favoris de Khorne").
+const LEAGUE_BOUND_FAVOURS: Record<string, string> = { Norse: 'Chaos Clash' };
+
+/** The league/favour set-ups a roster may pick from (one league; one god when offered several). */
+export function teamLeagueOptions(roster: RosterDefinition): TeamLeagueOption[] {
+  const rule = roster.specialRules.find((r) => r.startsWith('Favoured of'));
+  const favours = rule ? rule.replace(/^Favoured of\s*/, '').replace(/[()]/g, '').split(',').map((f) => f.trim()) : [];
+  return roster.leagues.flatMap((league): TeamLeagueOption[] => {
+    const bound = LEAGUE_BOUND_FAVOURS[roster.race];
+    const available = bound && bound !== league ? [] : favours;
+    return available.length ? available.map((favour) => ({ league, favour })) : [{ league, favour: null }];
+  });
+}
+
+export function starPlayerPlaysFor(star: StarPlayerDefinition): StarPlayerPlaysFor | null {
+  return STAR_PLAYS_FOR[star.name] ?? null;
+}
+
+/** Whether a Star Player may play for a team set up this way. */
+export function starPlaysFor(star: StarPlayerDefinition, option: TeamLeagueOption): boolean {
+  const p = STAR_PLAYS_FOR[star.name];
+  if (!p) return false;
+  if (p.any) return !p.exceptLeagues.includes(option.league);
+  return p.leagues.includes(option.league) || (option.favour !== null && p.favours.includes(option.favour));
+}
+
+export { BB2025_ROSTERS, BB2025_SKILLS, BB2025_STAR_PLAYERS };

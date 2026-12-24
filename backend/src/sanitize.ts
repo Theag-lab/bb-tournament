@@ -9,6 +9,7 @@ import {
   PublicTournament,
   SquadStandingEntry,
   StandingEntry,
+  RosterCheckView,
   Tournament,
   computeCustomStatLeaderboards,
   computeSquadStandings,
@@ -17,7 +18,47 @@ import {
   resolveRosterTiers,
   resolveSquadScoring,
 } from '@bb-tournament/shared';
+import { analyseRosterSheet } from '@bb-tournament/shared/dist/rosterSheetAnalysis';
+import { checkRosterRuleset, checkSquadRosters, ROSTER_RULESETS } from '@bb-tournament/shared/dist/rosterRulesets';
 import { buildBracketView, getKnockoutChampion } from './bracket';
+
+/**
+ * The rosters read from the teams' PDFs, checked at view time (rules and data may evolve): BB2025
+ * rosters, the tournament's ruleset if any, and — with a ruleset, in squad format — the squad rules.
+ */
+function rosterChecksOf(t: Tournament): Map<string, RosterCheckView> {
+  const ruleset = t.rosterRuleset ? ROSTER_RULESETS[t.rosterRuleset] : null;
+  const checks = new Map<string, RosterCheckView>();
+  for (const team of t.teams) {
+    const stored = team.rosterImage?.pdf ? team.rosterSheet : null;
+    if (!stored) continue;
+    const analysis = stored.sheet ? analyseRosterSheet(stored.sheet, team.race) : null;
+    const rulesetCheck = stored.sheet && analysis && ruleset ? checkRosterRuleset(stored.sheet, analysis, ruleset) : null;
+    checks.set(team.id, {
+      ...stored,
+      analysis,
+      ruleset: rulesetCheck?.summary ?? null,
+      issues: [...(analysis?.issues ?? []), ...(rulesetCheck?.issues ?? [])],
+    });
+  }
+  if (ruleset && t.format === 'team') {
+    for (const squad of t.squads) {
+      const members = t.teams
+        .filter((team) => team.squadId === squad.id)
+        .map((team) => {
+          const analysis = checks.get(team.id)?.analysis;
+          return {
+            teamId: team.id,
+            label: team.coachName,
+            race: analysis?.race ?? team.race,
+            starPlayers: analysis?.players.flatMap((p) => p.starPlayers) ?? [],
+          };
+        });
+      for (const [teamId, issues] of checkSquadRosters(members)) checks.get(teamId)?.issues.push(...issues);
+    }
+  }
+  return checks;
+}
 
 function squadStandingsOf(t: Tournament): SquadStandingEntry[] {
   if (t.format !== 'team') return [];
@@ -155,6 +196,7 @@ export function toPublicTournament(t: Tournament, viewerTeamId: string | null = 
 }
 
 export function toAdminTournamentView(t: Tournament): AdminTournamentView {
+  const rosterChecks = rosterChecksOf(t);
   const bracket = buildBracketView(t);
   return {
     id: t.id,
@@ -162,6 +204,7 @@ export function toAdminTournamentView(t: Tournament): AdminTournamentView {
     description: t.description,
     organizerCoachName: t.organizerCoachName || t.name,
     requireRosterValidation: t.requireRosterValidation,
+    rosterRuleset: t.rosterRuleset ?? null,
     requireResultConfirmation: t.requireResultConfirmation ?? true,
     showTeamNames: t.showTeamNames ?? true,
     isPublic: t.isPublic ?? false,
@@ -197,6 +240,7 @@ export function toAdminTournamentView(t: Tournament): AdminTournamentView {
       rosterStatus: team.rosterStatus,
       substitute: team.substitute ?? false,
       password: team.password,
+      rosterCheck: rosterChecks.get(team.id) ?? null,
     })),
     challenges: t.challenges.map((c) => ({
       id: c.id,

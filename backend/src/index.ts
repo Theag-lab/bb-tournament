@@ -36,6 +36,7 @@ app.get('/tournaments/:tournamentId/admin', tournaments.getAdminTournament);
 app.patch('/tournaments/:tournamentId/description', tournaments.updateDescription);
 app.patch('/tournaments/:tournamentId/organizer', tournaments.updateOrganizer);
 app.patch('/tournaments/:tournamentId/display-settings', tournaments.updateDisplaySettings);
+app.patch('/tournaments/:tournamentId/roster-ruleset', tournaments.updateRosterRuleset);
 app.patch('/tournaments/:tournamentId/result-validation-settings', tournaments.updateResultValidationSettings);
 app.patch('/tournaments/:tournamentId/round-timer', tournaments.updateRoundTimer);
 app.patch('/tournaments/:tournamentId/individual-scoring', tournaments.updateIndividualScoring);
@@ -60,6 +61,7 @@ app.patch('/tournaments/:tournamentId/teams/:teamId', teams.updateTeam);
 app.delete('/tournaments/:tournamentId/teams/:teamId', teams.deleteTeam);
 app.post('/tournaments/:tournamentId/teams/:teamId/roster-image/upload-url', rosterImage.getUploadUrl);
 app.post('/tournaments/:tournamentId/teams/:teamId/roster-image/confirm', rosterImage.confirmUpload);
+app.post('/tournaments/:tournamentId/teams/:teamId/roster-sheet/read', rosterImage.rereadRosterSheet);
 app.patch('/tournaments/:tournamentId/teams/:teamId/roster-status', teams.updateRosterStatus);
 
 app.post('/tournaments/:tournamentId/squads', squads.createSquad);

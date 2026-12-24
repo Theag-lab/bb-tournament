@@ -264,6 +264,10 @@
           <option value="">Rosters BB2025 seulement (postes, compétences, limites)</option>
           <option *ngFor="let r of rosterRulesetOptions" [value]="r[0]">{{ r[1] }}</option>
         </select>
+        <p class="muted" *ngIf="t.rosterRuleset">
+          Les coachs doivent envoyer un PDF ; un roster sans erreur est validé automatiquement à l'envoi. Vous pouvez
+          toujours valider ou renvoyer un roster à la main.
+        </p>
       </div>
 
       <div class="roster-review" *ngFor="let team of t.teams; trackBy: trackById">
@@ -284,6 +288,7 @@
           <ng-container *ngIf="t.format === 'team'"><strong>{{ team.coachName }}</strong> — {{ team.race }}</ng-container>
           <div>
             <span class="badge" [ngClass]="'badge-roster-' + team.rosterStatus">{{ rosterStatusLabel(team.rosterStatus) }}</span>
+            <span class="muted" *ngIf="team.rosterValidatedAutomatically"> automatiquement</span>
             <a *ngIf="teamRosterPdfUrl(team.id) as pdfUrl" [href]="pdfUrl" target="_blank" rel="noopener" style="margin-left: 0.5rem">📄 PDF</a>
           </div>
 

@@ -279,13 +279,20 @@ export async function createTournament(c: Context) {
 
   const { poolSize, poolRoundCount, qualifiersPerPool } = resolvePoolsKnockoutConfig(mode, body);
 
+  const rosterRuleset = body?.rosterRuleset ?? null;
+  if (rosterRuleset !== null && !(rosterRuleset in ROSTER_RULESET_LABELS)) {
+    throw badRequest(`rosterRuleset must be null or one of: ${Object.keys(ROSTER_RULESET_LABELS).join(', ')}`);
+  }
+
   const now = new Date().toISOString();
   const tournament: Tournament = {
     id,
     name,
     description: '',
     organizerCoachName,
-    requireRosterValidation: body?.requireRosterValidation === true,
+    // A ruleset validates rosters automatically: it needs the roster validation flow.
+    requireRosterValidation: body?.requireRosterValidation === true || rosterRuleset !== null,
+    rosterRuleset,
     requireResultConfirmation: body?.requireResultConfirmation !== false,
     showTeamNames: true,
     isPublic: body?.isPublic !== false,

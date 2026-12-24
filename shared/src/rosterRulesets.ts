@@ -195,6 +195,7 @@ export function checkRosterRuleset(sheet: RosterSheet, analysis: RosterSheetAnal
   // Skills: at most 2 per player, a second skill only on as many players as the tier allows
   // (one fewer per Star Player).
   for (const p of regulars) {
+    if (p.statsDiffer) error(`${label(p)} : caractéristiques modifiées, interdit dans ce ruleset.`);
     if (p.boughtSkills.length > ruleset.maxSkillsPerPlayer) {
       error(`${label(p)} : ${p.boughtSkills.length} compétences achetées, ${ruleset.maxSkillsPerPlayer} maximum.`);
     }

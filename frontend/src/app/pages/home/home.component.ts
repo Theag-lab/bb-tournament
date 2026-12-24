@@ -17,6 +17,8 @@ import {
   TOURNAMENT_ID_PATTERN,
   type TournamentFormat,
   type TournamentMode,
+  ROSTER_RULESET_LABELS,
+  type RosterRulesetId,
 } from '@bb-tournament/shared';
 import { ApiService } from '../../core/api.service';
 import { extractErrorMessage } from '../../core/http-error';
@@ -148,6 +150,17 @@ export class HomeComponent implements OnInit, OnDestroy {
   poolRoundCount = 3;
   qualifiersPerPool = 2;
   requireRosterValidation = false;
+  rosterRuleset: RosterRulesetId | null = null;
+  readonly rosterRulesetOptions = Object.entries(ROSTER_RULESET_LABELS) as [RosterRulesetId, string][];
+
+  onRosterRulesetChange(): void {
+    // Automatic validation goes through the roster validation flow.
+    if (this.rosterRuleset) this.requireRosterValidation = true;
+  }
+
+  rosterRulesetLabel(id: RosterRulesetId): string {
+    return ROSTER_RULESET_LABELS[id];
+  }
   requireResultConfirmation = true;
   isPublic = true;
 
@@ -269,7 +282,8 @@ export class HomeComponent implements OnInit, OnDestroy {
         name,
         organizerCoachName: this.organizerCoachName.trim(),
         id: this.id.trim(),
-        requireRosterValidation: this.requireRosterValidation,
+        requireRosterValidation: this.requireRosterValidation || this.rosterRuleset !== null,
+        rosterRuleset: this.rosterRuleset,
         requireResultConfirmation: this.requireResultConfirmation,
         isPublic: this.isPublic,
         format: this.format,

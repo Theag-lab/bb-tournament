@@ -1,6 +1,7 @@
 import type { RosterSheet } from './rosterSheet';
 import type { RosterSheetAnalysis, RosterSheetIssue } from './rosterSheetAnalysis';
 import type { RulesetSummary } from './rosterRulesets';
+import { BBTC_TEAM_SLUGS } from './bbtcLinks';
 export type ChallengeStatus =
   | 'pending' // waiting for the challenged team to accept/decline
   | 'accepted' // match agreed, not yet played
@@ -84,6 +85,18 @@ export type RosterRulesetId = 'wc2027';
 export const ROSTER_RULESET_LABELS: Record<RosterRulesetId, string> = {
   wc2027: 'Coupe du Monde NAF 2027 (Rules Pack v3.2)',
 };
+
+/** bbtc.pl's id for each ruleset, for "build your roster" links (?ruleset=…). */
+export const ROSTER_RULESET_BBTC_IDS: Record<RosterRulesetId, string> = {
+  wc2027: 'WC2027_04',
+};
+
+/** bbtc.pl team builder for a race (and ruleset), opened in a new tab from the coach's page. */
+export function bbtcTeamBuilderUrl(race: string | null, ruleset: RosterRulesetId | null): string {
+  const slug = race ? BBTC_TEAM_SLUGS[race] : undefined;
+  const base = `https://bbtc.pl/team/bb2025${slug ? `/${slug}` : ''}`;
+  return ruleset ? `${base}?ruleset=${encodeURIComponent(ROSTER_RULESET_BBTC_IDS[ruleset])}` : base;
+}
 
 export interface UpdateRosterRulesetRequest {
   rosterRuleset: RosterRulesetId | null;
@@ -430,6 +443,8 @@ export interface Team {
   /** What was read from the coach's roster PDF (rosterImage.pdf), for the automatic roster check. */
   rosterSheet?: StoredRosterSheet | null;
   rosterStatus: RosterStatus;
+  /** Validated by the automatic check (ruleset set, no error), not by the organiser. */
+  rosterValidatedAutomatically?: boolean;
   /** Created by the admin as a substitute coach (see Replacement), not registered as a squad member. */
   substitute?: boolean;
 }
@@ -492,9 +507,9 @@ export interface Tournament {
   // accountability record (who's creating tournaments on the site) and populates the NAF export's
   // mandatory <organiser> field (previously mis-populated with the tournament name).
   organizerCoachName: string;
-  requireRosterValidation: boolean;
+  requireRosterValidation: boolean; // when true, coaches submit rosters for admin approval
   /** Ruleset the automatic roster check applies (budgets, SPP, Star Players…); none: base checks only. */
-  rosterRuleset?: RosterRulesetId | null; // when true, coaches submit rosters for admin approval
+  rosterRuleset?: RosterRulesetId | null;
   // When true (default), a submitted result needs the opposing coach's confirmation before it
   // counts (status goes 'awaiting_confirmation' -> 'completed'). When false, a single coach's
   // submission is immediately final (status jumps straight to 'completed', no second party) — see
@@ -579,6 +594,12 @@ export interface PublicTeam {
   createdAt: string;
   rosterImage: RosterImage | null;
   rosterStatus: RosterStatus;
+  rosterValidatedAutomatically: boolean;
+  /**
+   * The automatic check of the roster PDF: in the admin view for every team, in a coach's view for
+   * their own team only. Null when no PDF was sent or before it was read.
+   */
+  rosterCheck: RosterCheckView | null;
   substitute?: boolean;
 }
 
@@ -688,6 +709,8 @@ export interface PublicTournament {
   description: string;
   organizerCoachName: string;
   requireRosterValidation: boolean;
+  /** When set, rosters must be sent as PDF and are checked (and validated) automatically. */
+  rosterRuleset: RosterRulesetId | null;
   requireResultConfirmation: boolean;
   showTeamNames: boolean;
   isPublic: boolean;
@@ -721,8 +744,6 @@ export interface PublicTournament {
 
 export interface AdminTeamView extends PublicTeam {
   password: string;
-  /** Null when no PDF was sent (screenshot only) or before it was read. */
-  rosterCheck: RosterCheckView | null;
 }
 
 export interface AdminTournamentView {
@@ -808,6 +829,8 @@ export interface CreateTournamentRequest {
   organizerCoachName: string; // required — the organizing coach's name (also used in the NAF export)
   id?: string; // admin-chosen tournament id (becomes the public URL); random UUID if omitted
   requireRosterValidation?: boolean;
+  /** Ruleset of the automatic roster check; implies requireRosterValidation. */
+  rosterRuleset?: RosterRulesetId | null;
   requireResultConfirmation?: boolean; // defaults to true (double validation) when omitted
   isPublic?: boolean; // listed on the public tournaments page; defaults to true when omitted
   mode?: TournamentMode;

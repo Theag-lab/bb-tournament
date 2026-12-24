@@ -547,6 +547,7 @@ export async function updateRosterStatus(c: Context) {
         throw forbidden('The admin can only validate a roster or reset it, not mark it as submitted');
       }
       team.rosterStatus = status;
+      team.rosterValidatedAutomatically = false; // the organiser's call from now on
       return;
     }
 

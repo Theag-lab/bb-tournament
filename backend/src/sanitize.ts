@@ -26,7 +26,7 @@ import { buildBracketView, getKnockoutChampion } from './bracket';
  * The rosters read from the teams' PDFs, checked at view time (rules and data may evolve): BB2025
  * rosters, the tournament's ruleset if any, and — with a ruleset, in squad format — the squad rules.
  */
-function rosterChecksOf(t: Tournament): Map<string, RosterCheckView> {
+export function rosterChecksOf(t: Tournament): Map<string, RosterCheckView> {
   const ruleset = t.rosterRuleset ? ROSTER_RULESETS[t.rosterRuleset] : null;
   const checks = new Map<string, RosterCheckView>();
   for (const team of t.teams) {
@@ -124,6 +124,8 @@ function rosterDetailsHiddenFromOthers(t: Tournament): boolean {
 
 export function toPublicTournament(t: Tournament, viewerTeamId: string | null = null): PublicTournament {
   const hideRosterDetails = rosterDetailsHiddenFromOthers(t);
+  // A coach sees the automatic check of their own roster only.
+  const viewerRosterCheck = viewerTeamId ? rosterChecksOf(t).get(viewerTeamId) ?? null : null;
   const launchedRounds = new Set(t.rounds.filter((r) => r.status === 'launched').map((r) => r.number));
   const bracket = buildBracketView(t);
 
@@ -133,6 +135,7 @@ export function toPublicTournament(t: Tournament, viewerTeamId: string | null = 
     description: t.description,
     organizerCoachName: t.organizerCoachName || t.name,
     requireRosterValidation: t.requireRosterValidation,
+    rosterRuleset: t.rosterRuleset ?? null,
     requireResultConfirmation: t.requireResultConfirmation ?? true,
     showTeamNames: t.showTeamNames ?? true,
     isPublic: t.isPublic ?? false,
@@ -170,6 +173,8 @@ export function toPublicTournament(t: Tournament, viewerTeamId: string | null = 
         createdAt: team.createdAt,
         rosterImage: hideDetails ? null : team.rosterImage,
         rosterStatus: team.rosterStatus,
+        rosterValidatedAutomatically: team.rosterValidatedAutomatically ?? false,
+        rosterCheck: team.id === viewerTeamId ? viewerRosterCheck : null,
         substitute: team.substitute ?? false,
       };
     }),
@@ -238,6 +243,7 @@ export function toAdminTournamentView(t: Tournament): AdminTournamentView {
       createdAt: team.createdAt,
       rosterImage: team.rosterImage,
       rosterStatus: team.rosterStatus,
+      rosterValidatedAutomatically: team.rosterValidatedAutomatically ?? false,
       substitute: team.substitute ?? false,
       password: team.password,
       rosterCheck: rosterChecks.get(team.id) ?? null,

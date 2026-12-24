@@ -8,7 +8,10 @@ import {
   ROSTER_IMAGE_MAX_SIZE_BYTES,
   ROSTER_PDF_CONTENT_TYPE,
   ROSTER_PDF_MAX_SIZE_BYTES,
+  ROSTER_RULESET_LABELS,
+  bbtcTeamBuilderUrl,
   type PublicTeam,
+  type RosterCheckView,
   type PublicTournament,
   type SubmitResultRequest,
 } from '@bb-tournament/shared';
@@ -242,6 +245,23 @@ export class TeamDashboardComponent implements OnInit, OnDestroy {
     return rosterImageUrl(this.tournamentId, team.id, team.rosterImage.updatedAt);
   }
 
+  get bbtcUrl(): string {
+    return bbtcTeamBuilderUrl(this.myTeam?.race ?? null, this.tournament?.rosterRuleset ?? null);
+  }
+
+  get rosterRulesetLabel(): string {
+    const id = this.tournament?.rosterRuleset;
+    return id ? ROSTER_RULESET_LABELS[id] : '';
+  }
+
+  rosterErrorCount(check: RosterCheckView): number {
+    return check.issues.filter((i) => i.level === 'error').length;
+  }
+
+  gold(n: number): string {
+    return `${Math.round(n / 1000)}k`;
+  }
+
   myRosterPdfUrl(): string | null {
     const team = this.myTeam;
     if (!team?.rosterImage?.pdf) return null;
@@ -387,6 +407,10 @@ export class TeamDashboardComponent implements OnInit, OnDestroy {
     const isPdf = file.type === ROSTER_PDF_CONTENT_TYPE || file.name.toLowerCase().endsWith('.pdf');
     if (!isPdf && !(ROSTER_IMAGE_ALLOWED_CONTENT_TYPES as readonly string[]).includes(file.type)) {
       this.rosterUploadError = 'Formats acceptés : PDF, JPEG, PNG, WebP.';
+      return;
+    }
+    if (!isPdf && this.tournament?.rosterRuleset) {
+      this.rosterUploadError = 'Ce tournoi demande le roster en PDF (export bbtc.pl), pas une capture d’écran.';
       return;
     }
     const maxBytes = isPdf ? ROSTER_PDF_MAX_SIZE_BYTES : ROSTER_IMAGE_MAX_SIZE_BYTES;

@@ -133,7 +133,7 @@ describe('analyseRosterSheet', () => {
     const messages = a.issues.map((i) => i.message);
     assert.ok(messages.includes('Plongeur de la Mort : 2 joueurs pour 1 maximum.'), messages.join('\n'));
     assert.ok(messages.some((m) => /Griffes n'est accessible ni en primaire ni en secondaire/.test(m)));
-    assert.ok(messages.some((m) => /compétence inconnue « Wibble »/.test(m)));
+    assert.ok(a.issues.some((i) => i.level === 'error' && /compétence inconnue « Wibble »/.test(i.message)));
     assert.ok(messages.some((m) => /n°3 .*caractéristiques différentes/.test(m)));
   });
 

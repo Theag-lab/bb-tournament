@@ -119,22 +119,56 @@
 
   <section class="card">
     <div class="title-row">
-      <h2>Image du roster</h2>
+      <h2>Roster</h2>
       <span class="badge" *ngIf="tournament.requireRosterValidation" [ngClass]="'badge-roster-' + team.rosterStatus">
         {{ rosterStatusLabel() }}
       </span>
     </div>
     <p class="muted">Visible par tous sur le tableau des scores, en cliquant sur votre équipe.</p>
 
-    <div class="alert alert-info" *ngIf="tournament.requireRosterValidation && team.rosterStatus === 'created' && !myRosterImageUrl()">
+    <p>
+      <a [href]="bbtcUrl" target="_blank" rel="noopener noreferrer">🛠️ Créer mon roster sur bbtc.pl</a>
+      <span class="muted">(ouverture dans un autre onglet{{ tournament.rosterRuleset ? ', règles du tournoi présélectionnées' : '' }})</span>
+      — puis exportez-le en PDF et envoyez-le ici.
+    </p>
+
+    <div class="alert alert-info" *ngIf="tournament.rosterRuleset && !team.rosterImage">
+      📄 Ce tournoi vérifie les rosters automatiquement ({{ rosterRulesetLabel }}) : envoyez votre roster en
+      <strong>PDF</strong> exporté de bbtc.pl. Sans erreur, il est validé tout de suite.
+    </div>
+    <div class="alert alert-info" *ngIf="!tournament.rosterRuleset && tournament.requireRosterValidation && team.rosterStatus === 'created' && !myRosterImageUrl()">
       📸 N'oubliez pas d'ajouter votre roster (PDF exporté de bbtc.pl de préférence, ou capture d'écran), puis de le
       soumettre pour validation à l'organisateur.
     </div>
     <div class="alert alert-info" *ngIf="tournament.requireRosterValidation && team.rosterStatus === 'submitted'">
       Votre roster est en attente de validation par l'organisateur.
     </div>
-    <div class="alert alert-info" *ngIf="rosterImageLocked">
-      Votre roster a été validé : l'image ne peut plus être modifiée. Contactez l'organisateur en cas d'erreur.
+    <div class="alert alert-success" *ngIf="rosterImageLocked && team.rosterValidatedAutomatically">
+      ✅ Votre roster a été vérifié et validé automatiquement. Il ne peut plus être modifié : contactez l'organisateur
+      en cas d'erreur.
+    </div>
+    <div class="alert alert-info" *ngIf="rosterImageLocked && !team.rosterValidatedAutomatically">
+      Votre roster a été validé : il ne peut plus être modifié. Contactez l'organisateur en cas d'erreur.
+    </div>
+
+    <div class="roster-check" *ngIf="team.rosterCheck as rc">
+      <div class="alert alert-error" *ngIf="rc.error">⚠️ {{ rc.error }}</div>
+      <ng-container *ngIf="!rc.error">
+        <div class="alert alert-error" *ngIf="rosterErrorCount(rc) > 0">
+          <strong>La vérification automatique a trouvé {{ rosterErrorCount(rc) }} erreur(s)</strong> : corrigez votre
+          roster et envoyez le PDF à nouveau{{ tournament.requireRosterValidation ? ", ou soumettez-le tel quel pour que l'organisateur décide" : '' }}.
+        </div>
+        <p *ngIf="rosterErrorCount(rc) === 0 && !rosterImageLocked">✅ Vérification automatique : aucune erreur.</p>
+        <ul class="roster-check-issues" *ngIf="rc.issues.length > 0">
+          <li *ngFor="let issue of rc.issues" [class.roster-check-ko]="issue.level === 'error'">
+            {{ issue.level === 'error' ? '❌' : '⚠️' }} {{ issue.message }}
+          </li>
+        </ul>
+        <p class="muted" *ngIf="rc.ruleset?.tier as tier">
+          Or : {{ gold(rc.ruleset!.goldSpent) }} / {{ gold(tier.gold) }} · PSP : {{ rc.ruleset!.sppSpent + rc.ruleset!.starTax }} / {{ tier.spp }}
+          <ng-container *ngIf="rc.analysis?.league"> · Ligue : {{ rc.analysis!.league }}</ng-container>
+        </p>
+      </ng-container>
     </div>
 
     <div class="alert alert-error" *ngIf="rosterUploadError">{{ rosterUploadError }}</div>
@@ -143,7 +177,7 @@
     <img *ngIf="myRosterImageUrl() as imgUrl" [src]="imgUrl" alt="Roster de {{ isTeamFormat ? team.coachName : team.name }}" class="roster-preview" />
     <p class="muted" *ngIf="!myRosterImageUrl()">Aucun roster envoyé pour le moment.</p>
     <p *ngIf="myRosterPdfUrl() as pdfUrl"><a [href]="pdfUrl" target="_blank" rel="noopener">📄 Voir le PDF envoyé</a></p>
-    <p class="muted" *ngIf="!rosterImageLocked">
+    <p class="muted" *ngIf="!rosterImageLocked && !tournament.rosterRuleset">
       Le PDF exporté de bbtc.pl est recommandé : il permettra la vérification automatique du roster. Une capture
       d'écran reste acceptée.
     </p>
@@ -153,7 +187,7 @@
         {{ rosterUploadBusy ? 'Envoi…' : (myRosterImageUrl() ? 'Remplacer le roster' : 'Envoyer le roster') }}
         <input
           type="file"
-          accept="application/pdf,.pdf,image/jpeg,image/png,image/webp"
+          [attr.accept]="tournament.rosterRuleset ? 'application/pdf,.pdf' : 'application/pdf,.pdf,image/jpeg,image/png,image/webp'"
           style="display: none"
           [disabled]="rosterUploadBusy"
           (change)="onRosterFileSelected($event)"

@@ -33,3 +33,16 @@
   border: 1px solid var(--border);
   margin-bottom: 0.9rem;
 }
+
+.roster-check {
+  margin: 0.75rem 0;
+}
+
+.roster-check-issues {
+  margin: 0 0 0.5rem;
+  padding-left: 1.1rem;
+}
+
+.roster-check-ko {
+  color: var(--danger-text);
+}

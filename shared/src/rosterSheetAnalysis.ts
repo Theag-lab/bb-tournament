@@ -189,13 +189,14 @@ export function analyseRosterSheet(sheet: RosterSheet, teamRace: string | null =
 
   const players = sheet.players.map((p) => analysePlayer(roster!, p));
   for (const p of players) {
+    // Unknown names can't be checked: never let them through an automatic validation.
     if (!p.position && p.starPlayers.length === 0) {
-      issues.push({ level: 'warning', message: `${label(p)} : position inconnue pour ce roster.` });
+      issues.push({ level: 'error', message: `${label(p)} : position inconnue pour ce roster.` });
     }
     if (p.cost !== null && p.officialCost !== null && p.cost !== p.officialCost) {
       issues.push({ level: 'warning', message: `${label(p)} : coût imprimé ${p.cost / 1000}k, ${p.officialCost / 1000}k selon les règles.` });
     }
-    for (const s of p.unknownSkills) issues.push({ level: 'warning', message: `${label(p)} : compétence inconnue « ${s} ».` });
+    for (const s of p.unknownSkills) issues.push({ level: 'error', message: `${label(p)} : compétence inconnue « ${s} ».` });
     for (const b of p.boughtSkills) {
       if (b.access === null) {
         issues.push({ level: 'error', message: `${label(p)} : ${skillNameFr(b.name)} n'est accessible ni en primaire ni en secondaire.` });

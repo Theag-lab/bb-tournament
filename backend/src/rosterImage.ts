@@ -1,9 +1,12 @@
 import type { Context } from 'hono';
-import { S3Client } from '@aws-sdk/client-s3';
+import { HeadObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { createPresignedPost } from '@aws-sdk/s3-presigned-post';
 import {
   ROSTER_IMAGE_ALLOWED_CONTENT_TYPES,
   ROSTER_IMAGE_MAX_SIZE_BYTES,
+  ROSTER_PDF_CONTENT_TYPE,
+  ROSTER_PDF_MAX_SIZE_BYTES,
+  type ConfirmRosterImageUploadRequest,
   type RosterImageUploadUrlRequest,
   type RosterImageUploadUrlResponse,
   type Tournament,
@@ -24,6 +27,11 @@ export function assetsBucketName(): string {
 
 export function rosterImageKey(tournamentId: string, teamId: string): string {
   return `roster-images/${tournamentId}/${teamId}`;
+}
+
+/** The coach's original PDF, when they sent one (the image is then its first page). */
+export function rosterPdfKey(tournamentId: string, teamId: string): string {
+  return `${rosterImageKey(tournamentId, teamId)}.pdf`;
 }
 
 /**
@@ -54,8 +62,11 @@ export async function getUploadUrl(c: Context) {
   const token = c.req.query('token');
   const body = await c.req.json<RosterImageUploadUrlRequest>().catch(() => null);
   const contentType = body?.contentType;
-  if (!contentType || !(ROSTER_IMAGE_ALLOWED_CONTENT_TYPES as readonly string[]).includes(contentType)) {
-    throw badRequest(`contentType must be one of: ${ROSTER_IMAGE_ALLOWED_CONTENT_TYPES.join(', ')}`);
+  const isPdf = contentType === ROSTER_PDF_CONTENT_TYPE;
+  if (!contentType || (!isPdf && !(ROSTER_IMAGE_ALLOWED_CONTENT_TYPES as readonly string[]).includes(contentType))) {
+    throw badRequest(
+      `contentType must be one of: ${[...ROSTER_IMAGE_ALLOWED_CONTENT_TYPES, ROSTER_PDF_CONTENT_TYPE].join(', ')}`
+    );
   }
 
   const tournament = await storage.getTournament(tournamentId);
@@ -63,9 +74,9 @@ export async function getUploadUrl(c: Context) {
 
   const { url, fields } = await createPresignedPost(s3, {
     Bucket: assetsBucketName(),
-    Key: rosterImageKey(tournamentId, teamId),
+    Key: isPdf ? rosterPdfKey(tournamentId, teamId) : rosterImageKey(tournamentId, teamId),
     Conditions: [
-      ['content-length-range', 0, ROSTER_IMAGE_MAX_SIZE_BYTES],
+      ['content-length-range', 0, isPdf ? ROSTER_PDF_MAX_SIZE_BYTES : ROSTER_IMAGE_MAX_SIZE_BYTES],
       ['eq', '$Content-Type', contentType],
     ],
     Fields: { 'Content-Type': contentType },
@@ -81,12 +92,23 @@ export async function confirmUpload(c: Context) {
   const teamId = c.req.param('teamId')!;
   const password = c.req.query('password');
   const token = c.req.query('token');
+  const body = await c.req.json<ConfirmRosterImageUploadRequest>().catch(() => null);
+  const pdf = body?.pdf === true;
+
+  if (pdf) {
+    // Don't link a PDF that never made it to S3 (failed or skipped upload).
+    try {
+      await s3.send(new HeadObjectCommand({ Bucket: assetsBucketName(), Key: rosterPdfKey(tournamentId, teamId) }));
+    } catch {
+      throw badRequest('The roster PDF was not uploaded', 'roster_pdf_missing');
+    }
+  }
 
   await storage.updateTournament(tournamentId, (t) => {
     assertCanManageRosterImage(t, teamId, password, token);
     const team = t.teams.find((tm) => tm.id === teamId);
     if (!team) throw notFound('Team not found');
-    team.rosterImage = { updatedAt: new Date().toISOString() };
+    team.rosterImage = pdf ? { updatedAt: new Date().toISOString(), pdf: true } : { updatedAt: new Date().toISOString() };
   });
 
   const tournament = await storage.getTournament(tournamentId);

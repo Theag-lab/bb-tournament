@@ -14,6 +14,11 @@ export function rosterImageUrl(tournamentId: string, teamId: string, updatedAt: 
   return `/roster-images/${tournamentId}/${teamId}?v=${encodeURIComponent(updatedAt)}`;
 }
 
+/** The coach's original roster PDF, when they sent one (team.rosterImage.pdf). */
+export function rosterPdfUrl(tournamentId: string, teamId: string, updatedAt: string): string {
+  return `/roster-images/${tournamentId}/${teamId}.pdf?v=${encodeURIComponent(updatedAt)}`;
+}
+
 export function adminUrl(tournamentId: string, adminToken: string): string {
   return `${location.origin}/tournaments/${tournamentId}/admin/${adminToken}`;
 }

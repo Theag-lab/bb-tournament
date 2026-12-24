@@ -813,7 +813,8 @@
         >
           <img [src]="imgUrl" alt="Roster de {{ showTeamNames ? rt.name : rt.coachName }}" class="roster-preview" />
         </button>
-        <p class="muted" *ngIf="!selectedTeamImageUrl()">Aucune image de roster envoyée par ce coach.</p>
+        <p class="muted" *ngIf="!selectedTeamImageUrl()">Aucun roster envoyé par ce coach.</p>
+        <p *ngIf="selectedTeamPdfUrl() as pdfUrl"><a [href]="pdfUrl" target="_blank" rel="noopener">📄 Voir le roster en PDF</a></p>
       </div>
 
       <h3>Historique des matchs</h3>

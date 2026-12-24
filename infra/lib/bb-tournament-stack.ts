@@ -92,10 +92,12 @@ export class BbTournamentStack extends cdk.Stack {
     dataBucket.grantReadWrite(apiFunction, 'tournaments/*');
     // The admin's FUMBBL opt-in (un)subscribes the tournament here (storage.setFumbblSubscription).
     dataBucket.grantReadWrite(apiFunction, 'fumbbl/*');
-    // The Lambda only *signs* presigned POSTs for roster images; it never reads/serves them
-    // itself (CloudFront + the browser handle that), so it needs put/delete but not get.
+    // The Lambda signs presigned POSTs for roster images/PDFs (CloudFront + the browser serve
+    // them), deletes them with their team, and reads them: to check a PDF was really uploaded
+    // before linking it, and to read the roster out of it for the automatic roster check.
     assetsBucket.grantPut(apiFunction, 'roster-images/*');
     assetsBucket.grantDelete(apiFunction, 'roster-images/*');
+    assetsBucket.grantRead(apiFunction, 'roster-images/*');
     // Lambdas can write their own logs by default, but not read them back, nor manage a specific
     // named stream — both needed for the match-sheet audit trail (src/matchSheetLog.ts, written
     // to its own dedicated log stream rather than via console.log) and its admin-facing download

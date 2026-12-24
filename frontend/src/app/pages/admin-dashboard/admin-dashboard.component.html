@@ -250,8 +250,8 @@
     <section class="card" *ngIf="t.requireRosterValidation">
       <h2>Validation des rosters</h2>
       <p class="muted">
-        La vérification des rosters est activée pour ce tournoi : chaque coach doit soumettre une capture d'écran de
-        son roster avant validation. Une fois validé, le roster ne peut plus être modifié par le coach.
+        La vérification des rosters est activée pour ce tournoi : chaque coach doit soumettre son roster (PDF ou
+        capture d'écran) avant validation. Une fois validé, le roster ne peut plus être modifié par le coach.
       </p>
 
       <div class="roster-review" *ngFor="let team of t.teams; trackBy: trackById">
@@ -272,6 +272,7 @@
           <ng-container *ngIf="t.format === 'team'"><strong>{{ team.coachName }}</strong> — {{ team.race }}</ng-container>
           <div>
             <span class="badge" [ngClass]="'badge-roster-' + team.rosterStatus">{{ rosterStatusLabel(team.rosterStatus) }}</span>
+            <a *ngIf="teamRosterPdfUrl(team.id) as pdfUrl" [href]="pdfUrl" target="_blank" rel="noopener" style="margin-left: 0.5rem">📄 PDF</a>
           </div>
           <div class="actions" style="margin-top: 0.5rem">
             <button

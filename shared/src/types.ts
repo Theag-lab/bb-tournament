@@ -69,6 +69,12 @@ export interface Challenge {
 
 export interface RosterImage {
   updatedAt: string;
+  /**
+   * The coach sent a PDF (e.g. a bbtc.pl export): it is kept next to the image
+   * (`roster-images/<tournament>/<team>.pdf`), and the image is its first page, rendered by the
+   * browser at upload, for display.
+   */
+  pdf?: boolean;
 }
 
 // Only meaningful when the tournament's requireRosterValidation is true; otherwise ignored.
@@ -940,8 +946,15 @@ export interface RosterImageUploadUrlResponse {
   fields: Record<string, string>;
 }
 
+export interface ConfirmRosterImageUploadRequest {
+  /** True when a PDF was uploaded along with the image (see RosterImage.pdf). */
+  pdf?: boolean;
+}
+
 export const ROSTER_IMAGE_ALLOWED_CONTENT_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
 export const ROSTER_IMAGE_MAX_SIZE_BYTES = 5 * 1024 * 1024;
+export const ROSTER_PDF_CONTENT_TYPE = 'application/pdf';
+export const ROSTER_PDF_MAX_SIZE_BYTES = 5 * 1024 * 1024;
 
 export interface CreateChallengeRequest {
   opponentTeamId: string;

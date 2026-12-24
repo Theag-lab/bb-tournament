@@ -6,6 +6,8 @@ import {
   RACES,
   ROSTER_IMAGE_ALLOWED_CONTENT_TYPES,
   ROSTER_IMAGE_MAX_SIZE_BYTES,
+  ROSTER_PDF_CONTENT_TYPE,
+  ROSTER_PDF_MAX_SIZE_BYTES,
   type PublicTeam,
   type PublicTournament,
   type SubmitResultRequest,
@@ -14,7 +16,8 @@ import { ApiService, type Auth } from '../../core/api.service';
 import { CurrentTournamentService } from '../../core/current-tournament.service';
 import { type BackupIdInfo, parseBackupId } from '../../core/backup';
 import { extractErrorBody, extractErrorMessage } from '../../core/http-error';
-import { rosterImageUrl } from '../../core/links';
+import { rosterImageUrl, rosterPdfUrl } from '../../core/links';
+import { renderPdfFirstPage } from '../../core/pdfRoster';
 import { forgetTeam, rememberTeam, rememberedTeam } from '../../core/team-session';
 import { rosterStatusLabel as labelForRosterStatus } from '../../core/roster-status';
 import { uploadToS3 } from '../../core/upload';
@@ -239,6 +242,12 @@ export class TeamDashboardComponent implements OnInit, OnDestroy {
     return rosterImageUrl(this.tournamentId, team.id, team.rosterImage.updatedAt);
   }
 
+  myRosterPdfUrl(): string | null {
+    const team = this.myTeam;
+    if (!team?.rosterImage?.pdf) return null;
+    return rosterPdfUrl(this.tournamentId, team.id, team.rosterImage.updatedAt);
+  }
+
   get rosterImageLocked(): boolean {
     return !!this.tournament?.requireRosterValidation && this.myTeam?.rosterStatus === 'validated';
   }
@@ -375,29 +384,44 @@ export class TeamDashboardComponent implements OnInit, OnDestroy {
     if (this.rosterImageLocked) return;
 
     this.rosterUploadError = null;
-    if (!(ROSTER_IMAGE_ALLOWED_CONTENT_TYPES as readonly string[]).includes(file.type)) {
-      this.rosterUploadError = 'Formats acceptés : JPEG, PNG, WebP.';
+    const isPdf = file.type === ROSTER_PDF_CONTENT_TYPE || file.name.toLowerCase().endsWith('.pdf');
+    if (!isPdf && !(ROSTER_IMAGE_ALLOWED_CONTENT_TYPES as readonly string[]).includes(file.type)) {
+      this.rosterUploadError = 'Formats acceptés : PDF, JPEG, PNG, WebP.';
       return;
     }
-    if (file.size > ROSTER_IMAGE_MAX_SIZE_BYTES) {
-      this.rosterUploadError = `Image trop lourde (max ${Math.round(ROSTER_IMAGE_MAX_SIZE_BYTES / 1024 / 1024)} Mo).`;
+    const maxBytes = isPdf ? ROSTER_PDF_MAX_SIZE_BYTES : ROSTER_IMAGE_MAX_SIZE_BYTES;
+    if (file.size > maxBytes) {
+      this.rosterUploadError = `Fichier trop lourd (max ${Math.round(maxBytes / 1024 / 1024)} Mo).`;
       return;
     }
 
     this.rosterUploadBusy = true;
     try {
-      const { url, fields } = await this.api.getRosterImageUploadUrl(
-        this.tournamentId,
-        this.teamId,
-        this.auth,
-        file.type
-      );
-      await uploadToS3(url, fields, file);
-      this.tournament = await this.api.confirmRosterImageUpload(this.tournamentId, this.teamId, this.auth);
+      let image: Blob = file;
+      if (isPdf) {
+        try {
+          image = await renderPdfFirstPage(file);
+        } catch {
+          this.rosterUploadError = "Ce PDF n'a pas pu être lu. Essayez de l'exporter à nouveau, ou envoyez une capture d'écran.";
+          return;
+        }
+        if (image.size > ROSTER_IMAGE_MAX_SIZE_BYTES) {
+          this.rosterUploadError = 'La première page de ce PDF donne une image trop lourde. Envoyez une capture d\'écran.';
+          return;
+        }
+        await this.uploadRosterFile(file, ROSTER_PDF_CONTENT_TYPE);
+      }
+      await this.uploadRosterFile(image, image.type || file.type);
+      this.tournament = await this.api.confirmRosterImageUpload(this.tournamentId, this.teamId, this.auth, isPdf);
     } catch (err) {
       this.rosterUploadError = extractErrorMessage(err);
     } finally {
       this.rosterUploadBusy = false;
     }
+  }
+
+  private async uploadRosterFile(file: Blob, contentType: string): Promise<void> {
+    const { url, fields } = await this.api.getRosterImageUploadUrl(this.tournamentId, this.teamId, this.auth, contentType);
+    await uploadToS3(url, fields, file);
   }
 }

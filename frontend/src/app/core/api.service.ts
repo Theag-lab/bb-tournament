@@ -21,6 +21,7 @@ import type {
   ListBackupsResponse,
   PublicTournament,
   ResolveTeamResponse,
+  ConfirmRosterImageUploadRequest,
   RosterImageUploadUrlRequest,
   RosterImageUploadUrlResponse,
   RosterStatus,
@@ -261,11 +262,12 @@ export class ApiService {
     );
   }
 
-  confirmRosterImageUpload(tournamentId: string, teamId: string, auth: Auth) {
+  confirmRosterImageUpload(tournamentId: string, teamId: string, auth: Auth, pdf = false) {
+    const body: ConfirmRosterImageUploadRequest = { pdf };
     return firstValueFrom(
       this.http.post<PublicTournament>(
         `${API_BASE}/tournaments/${tournamentId}/teams/${teamId}/roster-image/confirm`,
-        {},
+        body,
         { params: authParams(auth) }
       )
     );

@@ -127,8 +127,8 @@
     <p class="muted">Visible par tous sur le tableau des scores, en cliquant sur votre équipe.</p>
 
     <div class="alert alert-info" *ngIf="tournament.requireRosterValidation && team.rosterStatus === 'created' && !myRosterImageUrl()">
-      📸 N'oubliez pas d'ajouter une capture d'écran de votre roster, puis de la soumettre pour validation à
-      l'organisateur.
+      📸 N'oubliez pas d'ajouter votre roster (PDF exporté de bbtc.pl de préférence, ou capture d'écran), puis de le
+      soumettre pour validation à l'organisateur.
     </div>
     <div class="alert alert-info" *ngIf="tournament.requireRosterValidation && team.rosterStatus === 'submitted'">
       Votre roster est en attente de validation par l'organisateur.
@@ -141,14 +141,19 @@
     <div class="alert alert-error" *ngIf="rosterStatusError">{{ rosterStatusError }}</div>
 
     <img *ngIf="myRosterImageUrl() as imgUrl" [src]="imgUrl" alt="Roster de {{ isTeamFormat ? team.coachName : team.name }}" class="roster-preview" />
-    <p class="muted" *ngIf="!myRosterImageUrl()">Aucune image envoyée pour le moment.</p>
+    <p class="muted" *ngIf="!myRosterImageUrl()">Aucun roster envoyé pour le moment.</p>
+    <p *ngIf="myRosterPdfUrl() as pdfUrl"><a [href]="pdfUrl" target="_blank" rel="noopener">📄 Voir le PDF envoyé</a></p>
+    <p class="muted" *ngIf="!rosterImageLocked">
+      Le PDF exporté de bbtc.pl est recommandé : il permettra la vérification automatique du roster. Une capture
+      d'écran reste acceptée.
+    </p>
 
     <div class="actions">
       <label class="btn" [class.btn-primary]="!rosterUploadBusy" *ngIf="!rosterImageLocked">
-        {{ rosterUploadBusy ? 'Envoi…' : (myRosterImageUrl() ? "Remplacer l'image" : 'Envoyer une image') }}
+        {{ rosterUploadBusy ? 'Envoi…' : (myRosterImageUrl() ? 'Remplacer le roster' : 'Envoyer le roster') }}
         <input
           type="file"
-          accept="image/jpeg,image/png,image/webp"
+          accept="application/pdf,.pdf,image/jpeg,image/png,image/webp"
           style="display: none"
           [disabled]="rosterUploadBusy"
           (change)="onRosterFileSelected($event)"

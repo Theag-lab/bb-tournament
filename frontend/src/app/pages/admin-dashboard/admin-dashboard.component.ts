@@ -48,7 +48,7 @@ import { CurrentTournamentService } from '../../core/current-tournament.service'
 import { ApiService } from '../../core/api.service';
 import { type BackupIdInfo, parseBackupId } from '../../core/backup';
 import { extractErrorMessage } from '../../core/http-error';
-import { copyToClipboard, kioskUrl, participantUrl, rosterImageUrl, scoreboardUrl } from '../../core/links';
+import { copyToClipboard, kioskUrl, participantUrl, rosterImageUrl, rosterPdfUrl, scoreboardUrl } from '../../core/links';
 import { renderMarkdown } from '../../core/markdown';
 import { rosterStatusLabel } from '../../core/roster-status';
 import { MatchResultFormComponent } from '../../shared/match-result-form/match-result-form.component';
@@ -549,6 +549,12 @@ export class AdminDashboardComponent implements OnInit, OnDestroy {
     const team = this.derived.teamsById.get(teamId);
     if (!team?.rosterImage) return null;
     return rosterImageUrl(this.tournamentId, team.id, team.rosterImage.updatedAt);
+  }
+
+  teamRosterPdfUrl(teamId: string): string | null {
+    const team = this.derived.teamsById.get(teamId);
+    if (!team?.rosterImage?.pdf) return null;
+    return rosterPdfUrl(this.tournamentId, team.id, team.rosterImage.updatedAt);
   }
 
   lightboxImageUrl: string | null = null;

@@ -27,7 +27,7 @@ import { CurrentTournamentService } from '../../core/current-tournament.service'
 import { ApiService } from '../../core/api.service';
 import { type BackupIdInfo, parseBackupId } from '../../core/backup';
 import { extractErrorBody, extractErrorMessage } from '../../core/http-error';
-import { copyToClipboard, participantUrl, rosterImageUrl } from '../../core/links';
+import { copyToClipboard, participantUrl, rosterImageUrl, rosterPdfUrl } from '../../core/links';
 import { forgetTeam, rememberTeam, rememberedTeam, type TeamSession } from '../../core/team-session';
 import { exportPdf, pdfFileName, type PdfRow, type PdfTable } from '../../core/pdf-export';
 import { renderMarkdown } from '../../core/markdown';
@@ -736,6 +736,12 @@ export class ScoreboardComponent implements OnInit, OnDestroy {
     const team = this.selectedTeam;
     if (!team?.rosterImage) return null;
     return rosterImageUrl(this.tournamentId, team.id, team.rosterImage.updatedAt);
+  }
+
+  selectedTeamPdfUrl(): string | null {
+    const team = this.selectedTeam;
+    if (!team?.rosterImage?.pdf) return null;
+    return rosterPdfUrl(this.tournamentId, team.id, team.rosterImage.updatedAt);
   }
 
   lightboxImageUrl: string | null = null;

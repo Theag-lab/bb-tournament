@@ -22,7 +22,7 @@ import * as storage from '../storage';
 import { authenticateTeam, findTeamById, isAdmin, requireAdmin, validatePassword } from '../auth';
 import { toAdminTournamentView, toPublicTournament } from '../sanitize';
 import { badRequest, conflict, forbidden, notFound, unauthorized } from '../errors';
-import { assetsBucketName, rosterImageKey } from '../rosterImage';
+import { assetsBucketName, rosterImageKey, rosterPdfKey } from '../rosterImage';
 import { lookupNafCoach } from '../nafCoachCheck';
 
 const s3 = new S3Client({});
@@ -506,10 +506,12 @@ export async function deleteTeam(c: Context) {
     t.teams = t.teams.filter((tm) => tm.id !== teamId);
   });
 
-  try {
-    await s3.send(new DeleteObjectCommand({ Bucket: assetsBucketName(), Key: rosterImageKey(tournamentId, teamId) }));
-  } catch {
-    // best-effort cleanup; an orphaned image object is harmless
+  for (const Key of [rosterImageKey(tournamentId, teamId), rosterPdfKey(tournamentId, teamId)]) {
+    try {
+      await s3.send(new DeleteObjectCommand({ Bucket: assetsBucketName(), Key }));
+    } catch {
+      // best-effort cleanup; an orphaned image or PDF object is harmless
+    }
   }
 
   const tournament = await storage.getTournament(tournamentId);

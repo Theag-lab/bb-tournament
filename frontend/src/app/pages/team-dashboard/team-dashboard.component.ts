@@ -11,6 +11,8 @@ import {
   ROSTER_RULESET_LABELS,
   bbtcTeamBuilderUrl,
   bbtcTeamIdOf,
+  draftConfrontationOf,
+  type DraftConfrontation,
   type PublicTeam,
   type RosterCheckView,
   type PublicTournament,
@@ -104,6 +106,86 @@ export class TeamDashboardComponent implements OnInit, OnDestroy {
     this.pollHandle = setInterval(() => this.load(true), POLL_INTERVAL_MS);
   }
 
+  // ---- Draft (team format, 'swiss_draft'): choosing an opponent in the launched round ----------
+
+  draftDialogOpen = false;
+  /** Rounds whose dialog the coach closed: not reopened automatically. */
+  private draftDialogDismissed = new Set<number>();
+  draftPickFor = '';
+  draftOpponent = '';
+  draftBusy = false;
+  draftError: string | null = null;
+
+  /** My squad's confrontation in the latest launched draft round, while coaches still choose. */
+  get draft(): { round: number; confrontation: DraftConfrontation } | null {
+    const t = this.tournament;
+    const squadId = this.myTeam?.squadId;
+    if (!t || !squadId || t.teamPairing !== 'swiss_draft') return null;
+    const round = t.rounds.filter((r) => r.status === 'launched').at(-1);
+    if (!round) return null;
+    const confrontation = draftConfrontationOf(t, round.number, squadId);
+    if (!confrontation || confrontation.unpaired.length === 0 || confrontation.opponentUnpaired.length === 0) return null;
+    return { round: round.number, confrontation };
+  }
+
+  /** My squad's matches already decided in the draft round. */
+  draftMatches(round: number): PublicTournament['challenges'] {
+    const squadId = this.myTeam?.squadId;
+    return (this.tournament?.challenges ?? []).filter(
+      (c) => c.round === round && [c.team1Id, c.team2Id].some((id) => this.tournament?.teams.find((tm) => tm.id === id)?.squadId === squadId)
+    );
+  }
+
+  openDraftDialog(): void {
+    const d = this.draft;
+    if (!d) return;
+    this.draftPickFor = d.confrontation.unpaired.includes(this.teamId) ? this.teamId : d.confrontation.unpaired[0];
+    this.draftOpponent = '';
+    this.draftError = null;
+    this.draftDialogOpen = true;
+  }
+
+  closeDraftDialog(): void {
+    const d = this.draft;
+    if (d) this.draftDialogDismissed.add(d.round);
+    this.draftDialogOpen = false;
+  }
+
+  /** Opens the dialog by itself when it's my turn to choose (once per round). */
+  private maybeOpenDraftDialog(): void {
+    const d = this.draft;
+    if (!d) {
+      this.draftDialogOpen = false;
+      return;
+    }
+    if (!this.draftDialogOpen && d.confrontation.unpaired.includes(this.teamId) && !this.draftDialogDismissed.has(d.round)) {
+      this.openDraftDialog();
+    }
+    // Someone else just took the chosen opponent (or my coach got paired): pick again.
+    if (this.draftOpponent && !d.confrontation.opponentUnpaired.includes(this.draftOpponent)) this.draftOpponent = '';
+    if (!d.confrontation.unpaired.includes(this.draftPickFor)) this.draftPickFor = d.confrontation.unpaired[0];
+  }
+
+  async confirmDraftPick(): Promise<void> {
+    const d = this.draft;
+    if (!d || !this.draftPickFor || !this.draftOpponent) return;
+    this.draftBusy = true;
+    this.draftError = null;
+    try {
+      this.tournament = await this.api.draftPick(this.tournamentId, d.round, this.auth, {
+        teamId: this.draftPickFor,
+        opponentTeamId: this.draftOpponent,
+      });
+      this.draftDialogOpen = false;
+      this.draftOpponent = '';
+    } catch (err) {
+      this.draftError = extractErrorMessage(err);
+      await this.load(true);
+    } finally {
+      this.draftBusy = false;
+    }
+  }
+
   ngOnDestroy(): void {
     if (this.pollHandle) clearInterval(this.pollHandle);
   }
@@ -117,6 +199,7 @@ export class TeamDashboardComponent implements OnInit, OnDestroy {
       });
       this.currentTournament.set(this.tournamentId, this.tournament.name);
       this.loadError = null;
+      this.maybeOpenDraftDialog();
       const myTeam = this.myTeam;
       if (myTeam && !silent) {
         this.editName = myTeam.name;
@@ -218,6 +301,18 @@ export class TeamDashboardComponent implements OnInit, OnDestroy {
   }
 
   /** In a squad tournament the coach has no team name of their own: the coach name stands in. */
+  squadName(squadId: string): string {
+    return this.tournament?.squads.find((s) => s.id === squadId)?.name ?? '—';
+  }
+
+  teamRaceOf(teamId: string): string {
+    return this.tournament?.teams.find((t) => t.id === teamId)?.race ?? '—';
+  }
+
+  coachList(teamIds: string[]): string {
+    return teamIds.map((id) => this.teamCoach(id)).join(', ');
+  }
+
   teamName(teamId: string): string {
     const team = this.tournament?.teams.find((t) => t.id === teamId);
     if (!team) return '—';

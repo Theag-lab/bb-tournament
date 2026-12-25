@@ -254,7 +254,7 @@
         Gestion des rondes
         ({{
           t.format === 'team'
-            ? 'double suisse par escouade'
+            ? (t.teamPairing === 'swiss_draft' ? 'suisse par escouade avec draft' : 'double suisse par escouade')
             : t.mode === 'swiss'
             ? 'suisse'
             : t.mode === 'pools_knockout'
@@ -376,12 +376,16 @@
               Faire s'affronter ces deux équipes
             </button>
           </div>
-          <p class="muted" style="margin: 0 0 0.75rem" *ngIf="isTeamFormat">
+          <p class="muted" style="margin: 0 0 0.75rem" *ngIf="isTeamFormat && isDraftPairing">
+            Ronde avec draft : une fois la ronde lancée, les coachs des deux équipes choisiront leur adversaire depuis
+            « Gérer mon équipe » (vous pouvez aussi choisir pour eux ci-dessous).
+          </p>
+          <p class="muted" style="margin: 0 0 0.75rem" *ngIf="isTeamFormat && !isDraftPairing">
             Les coachs des deux équipes sont alors appariés {{ r.number === 1 ? 'au hasard' : 'par classement' }}, sauf
             ceux que vous avez forcés. Leurs anciens adversaires s'affrontent entre eux.
           </p>
 
-          <div class="actions" style="margin-bottom: 0.75rem">
+          <div class="actions" style="margin-bottom: 0.75rem" *ngIf="!isDraftPairing">
             <select [(ngModel)]="swapTeamId1" [name]="'swap1-' + r.number" (ngModelChange)="onSwapTeam1Change(r.number)">
               <option value="" disabled selected>Coach A</option>
               <option *ngFor="let coach of roundCoaches(r.number)" [value]="coach.teamId">
@@ -417,6 +421,35 @@
 
         </ng-container>
 
+        <div class="draft-admin" *ngIf="r.status === 'launched' && draftPendingGroups(r.number).length">
+          <h3>🎯 Draft en cours</h3>
+          <div class="draft-admin-group" *ngFor="let g of draftPendingGroups(r.number)">
+            <p>
+              <strong>{{ squadName(g.squadId) }} vs {{ squadName(g.opponentSquadId) }}</strong> — sans adversaire :
+              {{ coachNames(g.unpaired) }} / {{ coachNames(g.opponentUnpaired) }}
+            </p>
+            <div class="actions">
+              <select [(ngModel)]="adminDraftCoach[draftKey(r.number, g)]" [name]="'draftCoach-' + draftKey(r.number, g)">
+                <option [ngValue]="undefined" disabled>Coach</option>
+                <option *ngFor="let id of g.unpaired.concat(g.opponentUnpaired)" [value]="id">{{ teamCoach(id) }}</option>
+              </select>
+              <span>contre</span>
+              <select [(ngModel)]="adminDraftOpponent[draftKey(r.number, g)]" [name]="'draftOpp-' + draftKey(r.number, g)">
+                <option [ngValue]="undefined" disabled>Adversaire</option>
+                <option *ngFor="let id of adminDraftOpponents(r.number, g)" [value]="id">{{ teamCoach(id) }}</option>
+              </select>
+              <button
+                type="button"
+                class="btn"
+                [disabled]="roundBusy || !adminDraftCoach[draftKey(r.number, g)] || !adminDraftOpponent[draftKey(r.number, g)]"
+                (click)="adminDraftPick(r.number, g)"
+              >
+                Apparier pour eux
+              </button>
+            </div>
+          </div>
+        </div>
+
         <ng-container *ngFor="let row of roundMatchGroups(r.number); trackBy: trackByRoundMatchRow">
         <div class="group-divider challenge-group-header" *ngIf="row.groupLabel">{{ row.groupLabel }}</div>
         <div
@@ -451,6 +484,16 @@
 
           <button type="button" class="btn" (click)="toggleResultForm(row.challenge.id)">
             {{ editingResultChallengeId === row.challenge.id ? 'Fermer' : 'Forcer le résultat' }}
+          </button>
+          <button
+            type="button"
+            class="btn"
+            *ngIf="isUndoableDraftMatch(r.number, row.challenge)"
+            [disabled]="roundBusy"
+            (click)="draftUnpick(r.number, row.challenge.team1Id)"
+            title="Les deux coachs redeviennent sans adversaire"
+          >
+            Annuler ce choix de draft
           </button>
           <app-match-result-form
             *ngIf="editingResultChallengeId === row.challenge.id"

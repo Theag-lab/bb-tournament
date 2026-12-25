@@ -11,6 +11,8 @@ import {
 } from '@bb-tournament/shared';
 import {
   cancelRound,
+  draftPick,
+  draftUnpick,
   generateNextRound,
   pairAvoidingRematches,
   pairRoundSquads,
@@ -631,5 +633,91 @@ describe('rerandomizeRound — individual format', () => {
     const round1 = t.challenges.filter((c) => c.round === 1);
     assert.equal(round1.length, 3);
     assert.ok(round1.some((c) => new Set([c.team1Id, c.team2Id]).has('p1') && new Set([c.team1Id, c.team2Id]).has('p3')));
+  });
+});
+
+describe('swiss with draft (team format)', () => {
+  const squad = (id: string) => ({ id, name: `Squad ${id}`, createdAt: '2026-01-01T00:00:00.000Z' });
+  const members = (squadId: string, n: number) =>
+    Array.from({ length: n }, (_, i) => ({ ...team(`${squadId}${i + 1}`, null), squadId }));
+  const draftTournament = (squadIds: string[], size = 3) =>
+    baseTournament({
+      mode: 'swiss',
+      roundCount: 3,
+      format: 'team',
+      squadSize: size,
+      teamPairing: 'swiss_draft',
+      squads: squadIds.map(squad),
+      teams: squadIds.flatMap((id) => members(id, size)),
+    });
+  const launch = (t: Tournament, n: number) => (t.rounds.find((r) => r.number === n)!.status = 'launched');
+
+  test('a round stores the squad confrontations, without coach matches', () => {
+    const t = draftTournament(['A', 'B']);
+    generateNextRound(t);
+    assert.deepEqual([...t.rounds[0].squadGroups![0]].sort(), ['A', 'B']);
+    assert.equal(t.challenges.length, 0);
+  });
+
+  test('coaches choose among the remaining opponents; the last two are paired automatically', () => {
+    const t = draftTournament(['A', 'B']);
+    generateNextRound(t);
+    assert.throws(() => draftPick(t, 1, 'A1', 'B1'), /round_not_launched|pas encore lancée/);
+    launch(t, 1);
+    draftPick(t, 1, 'A1', 'B3');
+    assert.throws(() => draftPick(t, 1, 'A2', 'B3'), /plus disponible/);
+    assert.throws(() => draftPick(t, 1, 'A2', 'A3'), /plus disponible/);
+    draftPick(t, 1, 'B1', 'A2'); // either side may choose
+    const pairs = t.challenges.map((c) => [c.team1Id, c.team2Id].sort().join('-')).sort();
+    assert.deepEqual(pairs, ['A1-B3', 'A2-B1', 'A3-B2']);
+    // The confrontation's first squad stays on the team1 side.
+    const first = t.rounds[0].squadGroups![0][0];
+    assert.ok(t.challenges.every((c) => c.team1Id.startsWith(first)));
+  });
+
+  test('the next round waits for every choice; the admin can cancel a choice', () => {
+    const t = draftTournament(['A', 'B']);
+    generateNextRound(t);
+    launch(t, 1);
+    draftPick(t, 1, 'A1', 'B1');
+    assert.throws(() => generateNextRound(t), /previous_round_unfinished|choisi leur adversaire/);
+    draftUnpick(t, 1, 'B1');
+    assert.equal(t.challenges.length, 0);
+    draftPick(t, 1, 'A1', 'B2');
+    draftPick(t, 1, 'A2', 'B1');
+    completeRound(t, 1);
+    generateNextRound(t);
+    assert.equal(t.rounds.length, 2);
+  });
+
+  test('a triangle (odd number of squads) is paired automatically', () => {
+    const t = draftTournament(['A', 'B', 'C'], 2);
+    generateNextRound(t);
+    assert.equal(t.rounds[0].squadGroups![0].length, 3);
+    assert.equal(t.challenges.length, 3);
+  });
+
+  test('uneven squads: the extra coach gets a bye once the other side is exhausted', () => {
+    const t = draftTournament(['A', 'B'], 2);
+    t.teams.push({ ...team('A3', null), squadId: 'A' });
+    generateNextRound(t);
+    launch(t, 1);
+    draftPick(t, 1, 'B1', 'A3');
+    draftPick(t, 1, 'B2', 'A1');
+    assert.equal(t.challenges.length, 2);
+    completeRound(t, 1);
+    generateNextRound(t); // A2's bye doesn't block the next round
+  });
+
+  test('re-pairing squads in a draft round updates the confrontations', () => {
+    const t = draftTournament(['A', 'B', 'C', 'D'], 2);
+    generateNextRound(t);
+    const [x, y] = t.rounds[0].squadGroups![0];
+    const other = t.rounds[0].squadGroups![1][0];
+    pairRoundSquads(t, 1, x, other);
+    const groups = t.rounds[0].squadGroups!.map((g) => [...g].sort().join(''));
+    assert.ok(groups.includes([x, other].sort().join('')));
+    assert.equal(groups.length, 2);
+    assert.ok(!groups.includes([x, y].sort().join('')));
   });
 });

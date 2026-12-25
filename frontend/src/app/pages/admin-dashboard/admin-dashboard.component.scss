@@ -329,3 +329,14 @@
   margin: 0 0 0.5rem;
   padding-left: 1.1rem;
 }
+
+.draft-admin {
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+  padding: 0.6rem 0.8rem;
+  margin-bottom: 0.9rem;
+
+  h3 {
+    margin: 0 0 0.4rem;
+  }
+}

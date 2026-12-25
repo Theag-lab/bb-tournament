@@ -89,6 +89,56 @@
     </form>
   </section>
 
+  <section class="card draft-card" *ngIf="draft as d">
+    <h2>🎯 Draft — ronde {{ d.round }}</h2>
+    <p>
+      Votre équipe affronte <strong>{{ squadName(d.confrontation.opponentSquadId) }}</strong>. Chaque coach choisit son
+      adversaire parmi ceux qui restent ; les deux derniers sont appariés automatiquement.
+    </p>
+    <ul class="draft-list" *ngIf="draftMatches(d.round).length">
+      <li *ngFor="let c of draftMatches(d.round)">{{ teamCoach(c.team1Id) }} vs {{ teamCoach(c.team2Id) }}</li>
+    </ul>
+    <p class="muted">
+      Sans adversaire : {{ coachList(d.confrontation.unpaired) }} — à choisir chez {{ squadName(d.confrontation.opponentSquadId) }} :
+      {{ coachList(d.confrontation.opponentUnpaired) }}.
+    </p>
+    <button type="button" class="btn btn-primary" (click)="openDraftDialog()">Choisir un adversaire</button>
+  </section>
+
+  <div class="modal-backdrop" *ngIf="draftDialogOpen && draft as d" (click)="closeDraftDialog()">
+    <section class="card draft-dialog" role="dialog" aria-labelledby="draft-title" (click)="$event.stopPropagation()">
+      <h2 id="draft-title">🎯 Choisissez votre adversaire — ronde {{ d.round }}</h2>
+      <div class="alert alert-error" *ngIf="draftError">{{ draftError }}</div>
+      <div class="field" *ngIf="d.confrontation.unpaired.length > 1">
+        <label for="draft-for">Pour le coach</label>
+        <select id="draft-for" name="draftFor" [(ngModel)]="draftPickFor">
+          <option *ngFor="let id of d.confrontation.unpaired" [value]="id">
+            {{ teamCoach(id) }}{{ id === teamId ? ' (moi)' : '' }}
+          </option>
+        </select>
+      </div>
+      <p class="muted">Coachs de {{ squadName(d.confrontation.opponentSquadId) }} encore disponibles :</p>
+      <div class="draft-options">
+        <button
+          type="button"
+          class="btn draft-option"
+          *ngFor="let id of d.confrontation.opponentUnpaired"
+          [class.btn-primary]="draftOpponent === id"
+          (click)="draftOpponent = id"
+        >
+          <strong>{{ teamCoach(id) }}</strong>
+          <span class="muted">{{ teamRaceOf(id) }}</span>
+        </button>
+      </div>
+      <div class="actions">
+        <button type="button" class="btn btn-primary" [disabled]="!draftOpponent || draftBusy" (click)="confirmDraftPick()">
+          {{ draftBusy ? 'Envoi…' : draftOpponent ? teamCoach(draftPickFor) + ' affronte ' + teamCoach(draftOpponent) : 'Choisissez un adversaire' }}
+        </button>
+        <button type="button" class="btn" (click)="closeDraftDialog()">Plus tard</button>
+      </div>
+    </section>
+  </div>
+
   <section class="card" *ngIf="isPoolsKnockout">
     <h2>Ma poule — {{ myPoolName }}</h2>
     <p class="muted" *ngIf="myBracketStatusLabel">{{ myBracketStatusLabel }}</p>

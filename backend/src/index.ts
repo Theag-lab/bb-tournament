@@ -86,6 +86,8 @@ app.post('/tournaments/:tournamentId/rounds/:roundNumber/swap', rounds.swapMatch
 app.post('/tournaments/:tournamentId/rounds/:roundNumber/pair-squads', rounds.pairSquads);
 app.post('/tournaments/:tournamentId/rounds/:roundNumber/rerandomize', rounds.rerandomize);
 app.post('/tournaments/:tournamentId/rounds/:roundNumber/launch', rounds.launch);
+app.post('/tournaments/:tournamentId/rounds/:roundNumber/draft-pick', rounds.draftPick);
+app.post('/tournaments/:tournamentId/rounds/:roundNumber/draft-unpick', rounds.draftUnpick);
 app.post('/tournaments/:tournamentId/rounds/:roundNumber/cancel', rounds.cancelRound);
 app.post('/tournaments/:tournamentId/knockout/launch', rounds.launchKnockout);
 

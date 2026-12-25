@@ -9,6 +9,9 @@ import {
   activeSquadMembers,
   computeSquadStandings,
   computeStandings,
+  draftConfrontationOf,
+  draftPendingCoaches,
+  teamPairingOf,
 } from '@bb-tournament/shared';
 import { badRequest, forbidden, notFound } from './errors';
 import { assertPreviousRoundComplete, buildPriorOpponents, pairInOrder, shuffle } from './pairing';
@@ -219,10 +222,38 @@ export function groupSquadsInOrder(
  * (implicit bye, no challenge created for them). Round 1 has no standings yet, so both squads and
  * members are drawn at random instead.
  */
+const isDraft = (t: Tournament) => teamPairingOf(t) === 'swiss_draft';
+
+/**
+ * The coach matches of the given squad confrontations: all of them, except in draft mode where
+ * only a triangle is paired automatically (a pair's coaches choose their opponents, see draftPick).
+ */
+function buildGroupMatches(
+  t: Tournament,
+  squadGroups: SquadGroup[],
+  coachLocks: Pair[],
+  roundNumber: number,
+  now: string,
+  memberOrder?: string[]
+): Challenge[] {
+  const groups = isDraft(t) ? squadGroups.filter((g) => g.length === 3) : squadGroups;
+  return groups.length ? buildSquadPairMatches(t, groups, coachLocks, roundNumber, now, memberOrder) : [];
+}
+
+/** Draft mode: the previous round's coaches must all have chosen (or been given) an opponent. */
+function assertPreviousDraftComplete(t: Tournament, roundNumber: number): void {
+  const previous = t.rounds[t.rounds.length - 1];
+  if (!isDraft(t) || roundNumber <= 1 || !previous) return;
+  if (draftPendingCoaches(t, previous.number).length > 0) {
+    throw forbidden(`Ronde ${previous.number} : tous les coachs n'ont pas encore choisi leur adversaire`, 'previous_round_unfinished');
+  }
+}
+
 function generateNextTeamRound(t: Tournament): void {
   assertSquadsPairable(t);
 
   const roundNumber = t.rounds.length + 1;
+  assertPreviousDraftComplete(t, roundNumber);
   assertPreviousRoundComplete(t, roundNumber);
 
   const now = new Date().toISOString();
@@ -248,8 +279,8 @@ function generateNextTeamRound(t: Tournament): void {
           coachRematches
         );
 
-  t.challenges.push(...buildSquadPairMatches(t, squadGroups, [], roundNumber, now, memberOrder));
-  t.rounds.push({ number: roundNumber, status: 'draft' });
+  t.challenges.push(...buildGroupMatches(t, squadGroups, [], roundNumber, now, memberOrder));
+  t.rounds.push(isDraft(t) ? { number: roundNumber, status: 'draft', squadGroups } : { number: roundNumber, status: 'draft' });
 }
 
 function assertSquadsPairable(t: Tournament): void {
@@ -492,6 +523,13 @@ export function swapRoundMatches(t: Tournament, roundNumber: number, teamId1: st
         'swap_creates_same_squad_match'
       );
     }
+    const draftGroup = round.squadGroups?.find((g) => g.includes(squad1 ?? '') && g.includes(squad2 ?? ''));
+    if (draftGroup?.length === 2) {
+      throw forbidden(
+        'Ronde avec draft : ce sont les coachs qui choisiront leur adversaire une fois la ronde lancée.',
+        'draft_pairing'
+      );
+    }
     const squadsFaceEachOther = roundMatches.some((c) => isPair([squadOf(c.team1Id) ?? '', squadOf(c.team2Id) ?? ''], squad1 ?? '', squad2 ?? ''));
     if (!squadsFaceEachOther) {
       throw forbidden(
@@ -558,6 +596,10 @@ export function pairRoundSquads(t: Tournament, roundNumber: number, squadId1: st
   if (roundMatches.some((c) => c.result !== null)) {
     throw forbidden('Cannot re-pair a round once a match has been played', 'round_already_played');
   }
+  if (round.squadGroups) {
+    pairDraftRoundSquads(t, round, squadId1, squadId2);
+    return;
+  }
   const opponentsOf = (squadId: string) => {
     const opponents = new Set<string>();
     for (const c of roundMatches) {
@@ -597,6 +639,79 @@ export function pairRoundSquads(t: Tournament, roundNumber: number, squadId1: st
   const keptBefore = insertAt === -1 ? kept.length : t.challenges.slice(0, insertAt).filter((c) => !isAffected(c)).length;
   kept.splice(keptBefore, 0, ...buildSquadPairMatches(t, newPairs, round.lockedPairs, roundNumber, now));
   t.challenges = kept;
+}
+
+/** pairRoundSquads for a draft-mode round: its confrontations are stored (round.squadGroups). */
+function pairDraftRoundSquads(t: Tournament, round: RoundInfo, squadId1: string, squadId2: string): void {
+  const groups = round.squadGroups as SquadGroup[];
+  const groupOf = (id: string) => groups.find((g) => g.includes(id));
+  if (groupOf(squadId1) === groupOf(squadId2) && groupOf(squadId1)?.length === 2) throw badRequest("Ces deux équipes s'affrontent déjà");
+  const affectedGroups = groups.filter((g) => g.includes(squadId1) || g.includes(squadId2));
+  const affected = new Set(affectedGroups.flat());
+  const freedUp = [...affected].filter((id) => id !== squadId1 && id !== squadId2);
+  if (freedUp.length % 2 !== 0 && freedUp.length < 3) {
+    throw forbidden(
+      "Impossible : avec un nombre impair d'équipes, trois équipes doivent jouer en triangle. Faites plutôt affronter une équipe du triangle à une équipe d'une autre rencontre.",
+      'odd_squad_count'
+    );
+  }
+  const newGroups: SquadGroup[] = [[squadId1, squadId2], ...groupSquadsInOrder(freedUp, new Map())];
+  round.lockedSquadPairs = [...(round.lockedSquadPairs ?? []).filter(([x, y]) => !affected.has(x) && !affected.has(y)), [squadId1, squadId2]];
+  round.lockedPairs = [];
+  // The new confrontations take the place of the ones they replace (table order).
+  const at = groups.indexOf(affectedGroups[0]);
+  const kept = groups.filter((g) => !affectedGroups.includes(g));
+  kept.splice(groups.slice(0, at).filter((g) => !affectedGroups.includes(g)).length, 0, ...newGroups);
+  round.squadGroups = kept;
+
+  const squadOf = teamSquadLookup(t);
+  const now = new Date().toISOString();
+  t.challenges = t.challenges.filter(
+    (c) => c.round !== round.number || (!affected.has(squadOf(c.team1Id) ?? '') && !affected.has(squadOf(c.team2Id) ?? ''))
+  );
+  t.challenges.push(...buildGroupMatches(t, newGroups, [], round.number, now));
+}
+
+/**
+ * Draft mode: `teamId` chooses to face `opponentTeamId`, a coach of the opposing squad of their
+ * confrontation, neither of them matched yet. When only one coach is left on each side, they are
+ * matched too. The confrontation's first squad stays on the team1 side.
+ */
+export function draftPick(t: Tournament, roundNumber: number, teamId: string, opponentTeamId: string): void {
+  if (!isDraft(t)) throw forbidden("Ce tournoi n'a pas de draft", 'not_draft_mode');
+  const round = t.rounds.find((r) => r.number === roundNumber);
+  if (!round) throw notFound('Round not found');
+  if (round.status !== 'launched') throw forbidden("La ronde n'est pas encore lancée", 'round_not_launched');
+  const squadOf = teamSquadLookup(t);
+  const squadId = squadOf(teamId);
+  const confrontation = squadId ? draftConfrontationOf(t, roundNumber, squadId) : null;
+  if (!confrontation) throw forbidden("Pas d'adversaire à choisir pour ce coach dans cette ronde", 'no_draft');
+  if (!confrontation.unpaired.includes(teamId)) throw forbidden('Ce coach a déjà un adversaire', 'already_paired');
+  if (!confrontation.opponentUnpaired.includes(opponentTeamId)) {
+    throw forbidden("Cet adversaire n'est plus disponible", 'opponent_unavailable');
+  }
+
+  const group = round.squadGroups!.find((g) => g.includes(squadId!))!;
+  const now = new Date().toISOString();
+  const push = (x: string, y: string) =>
+    t.challenges.push(squadOf(x) === group[0] ? newMatch(x, y, roundNumber, now) : newMatch(y, x, roundNumber, now));
+  push(teamId, opponentTeamId);
+  const left = draftConfrontationOf(t, roundNumber, squadId!)!;
+  if (left.unpaired.length === 1 && left.opponentUnpaired.length === 1) push(left.unpaired[0], left.opponentUnpaired[0]);
+}
+
+/** Draft mode, admin: cancels the choice behind `teamId`'s match (not played yet) — both coaches choose again. */
+export function draftUnpick(t: Tournament, roundNumber: number, teamId: string): void {
+  if (!isDraft(t)) throw forbidden("Ce tournoi n'a pas de draft", 'not_draft_mode');
+  const round = t.rounds.find((r) => r.number === roundNumber);
+  const squadId = teamSquadLookup(t)(teamId);
+  if (!round || !squadId || round.squadGroups?.find((g) => g.includes(squadId))?.length !== 2) {
+    throw forbidden("Pas de draft pour ce coach dans cette ronde", 'no_draft');
+  }
+  const match = t.challenges.find((c) => c.round === roundNumber && (c.team1Id === teamId || c.team2Id === teamId));
+  if (!match) throw notFound("Ce coach n'a pas encore d'adversaire");
+  if (match.result !== null || match.status !== 'accepted') throw forbidden('Ce match a déjà un résultat', 'round_already_played');
+  t.challenges = t.challenges.filter((c) => c !== match);
 }
 
 /**
@@ -643,7 +758,8 @@ export function rerandomizeRound(t: Tournament, roundNumber: number, keepLocks: 
     ];
 
     t.challenges = t.challenges.filter((c) => c.round !== roundNumber);
-    t.challenges.push(...buildSquadPairMatches(t, squadGroups, round.lockedPairs ?? [], roundNumber, now));
+    t.challenges.push(...buildGroupMatches(t, squadGroups, round.lockedPairs ?? [], roundNumber, now));
+    if (isDraft(t)) round.squadGroups = squadGroups;
     return;
   }
 

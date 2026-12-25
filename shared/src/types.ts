@@ -167,6 +167,23 @@ export interface RoundInfo {
    */
   lockedPairs?: [string, string][];
   lockedSquadPairs?: [string, string][];
+  /**
+   * 'swiss_draft' team pairing: the round's squad confrontations (pairs, or a triangle of three
+   * squads), decided at generation — the coach matches of a pair are added as the coaches choose
+   * their opponents. Absent in the other modes (confrontations follow from the matches).
+   */
+  squadGroups?: string[][];
+}
+
+/** POST …/rounds/:roundNumber/draft-pick: `teamId` chooses to face `opponentTeamId`. */
+export interface DraftPickRequest {
+  teamId: string;
+  opponentTeamId: string;
+}
+
+/** POST …/rounds/:roundNumber/draft-unpick (admin): cancels the draft choice of `teamId`'s match. */
+export interface DraftUnpickRequest {
+  teamId: string;
 }
 
 /**
@@ -197,6 +214,27 @@ export const MAX_ROUND_COUNT = 20;
  * `mode: 'swiss'` server-side (no free challenges) — see backend/src/handlers/tournaments.ts.
  */
 export type TournamentFormat = 'individual' | 'team';
+
+/**
+ * Team format: how coaches are matched inside a squad confrontation (squads are always paired by
+ * Swiss rounds).
+ * - 'double_swiss': by individual rank, avoiding rematches (the default, and what tournaments
+ *   created before the choice existed use).
+ * - 'swiss_draft': once the round is launched, the coaches choose their opponent among the
+ *   opposing squad's coaches not yet chosen (from their team page); the last two are paired
+ *   automatically. A triangle (odd number of squads) is still paired automatically.
+ */
+export type TeamPairingMode = 'double_swiss' | 'swiss_draft';
+
+export const TEAM_PAIRING_LABELS: Record<TeamPairingMode, string> = {
+  double_swiss: 'Double ronde suisse',
+  swiss_draft: 'Ronde suisse avec draft',
+};
+
+/** The team pairing mode of a team tournament (absent = 'double_swiss'), null in individual format. */
+export function teamPairingOf(t: { format: TournamentFormat; teamPairing?: TeamPairingMode | null }): TeamPairingMode | null {
+  return t.format === 'team' ? (t.teamPairing ?? 'double_swiss') : null;
+}
 
 export interface Squad {
   id: string;
@@ -581,6 +619,8 @@ export interface Tournament {
   rounds: RoundInfo[];
   format: TournamentFormat;
   squadSize: number | null; // required when format === 'team', otherwise null
+  /** Team format only; absent = 'double_swiss' (see teamPairingOf). */
+  teamPairing?: TeamPairingMode;
   squadScoring: SquadScoringConfig | null; // set when format === 'team', otherwise null
   squads: Squad[];
   // Set when mode === 'pools_knockout', otherwise null. A pool-phase round is any round number
@@ -776,6 +816,7 @@ export interface PublicTournament {
   rounds: RoundInfo[]; // launched rounds only
   format: TournamentFormat;
   squadSize: number | null;
+  teamPairing: TeamPairingMode | null;
   squadScoring: SquadScoringConfig | null;
   squads: Squad[];
   poolSize: number | null;
@@ -818,6 +859,7 @@ export interface AdminTournamentView {
   rounds: RoundInfo[]; // all rounds, including drafts
   format: TournamentFormat;
   squadSize: number | null;
+  teamPairing: TeamPairingMode | null;
   squadScoring: SquadScoringConfig | null;
   squads: Squad[];
   poolSize: number | null;
@@ -894,6 +936,7 @@ export interface CreateTournamentRequest {
   roundCount?: number; // required when mode !== 'ladder' and mode !== 'pools_knockout'
   format?: TournamentFormat;
   squadSize?: number; // required when format === 'team'
+  teamPairing?: TeamPairingMode; // team format only; defaults to 'double_swiss'
   squadScoring?: Partial<SquadScoringConfig>; // overrides on top of DEFAULT_SQUAD_SCORING
   poolSize?: number; // required when mode === 'pools_knockout'
   poolRoundCount?: number; // required when mode === 'pools_knockout'

@@ -19,6 +19,8 @@ import {
   type TournamentMode,
   ROSTER_RULESET_LABELS,
   ROSTER_RULESET_SQUAD_SIZE,
+  TEAM_PAIRING_LABELS,
+  type TeamPairingMode,
   type RosterRulesetId,
 } from '@bb-tournament/shared';
 import { ApiService } from '../../core/api.service';
@@ -147,6 +149,8 @@ export class HomeComponent implements OnInit, OnDestroy {
   mode: TournamentMode = 'swiss';
   roundCount = 3;
   squadSize = 4;
+  teamPairing: TeamPairingMode = 'double_swiss';
+  readonly teamPairingLabels = TEAM_PAIRING_LABELS;
   poolSize = 4;
   poolRoundCount = 3;
   qualifiersPerPool = 2;
@@ -308,6 +312,7 @@ export class HomeComponent implements OnInit, OnDestroy {
         isPublic: this.isPublic,
         format: this.format,
         mode: this.format === 'individual' ? this.mode : undefined,
+        teamPairing: this.format === 'team' ? this.teamPairing : undefined,
         roundCount: this.needsRoundCount ? this.roundCount : undefined,
         squadSize: this.format === 'team' ? this.squadSize : undefined,
         poolSize: this.isPoolsKnockout ? this.poolSize : undefined,

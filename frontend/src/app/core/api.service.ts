@@ -22,6 +22,7 @@ import type {
   PublicTournament,
   ResolveTeamResponse,
   ConfirmRosterImageUploadRequest,
+  DraftPickRequest,
   ImportBbtcRosterRequest,
   ImportBbtcRosterResponse,
   RosterRulesetId,
@@ -263,6 +264,35 @@ export class ApiService {
         body,
         { params: authParams(auth) }
       )
+    );
+  }
+
+  /** Draft mode: chooses `body.opponentTeamId` as the opponent of `body.teamId` (self or a squadmate). */
+  draftPick(tournamentId: string, roundNumber: number, auth: Auth, body: DraftPickRequest) {
+    return firstValueFrom(
+      this.http.post<PublicTournament>(`${API_BASE}/tournaments/${tournamentId}/rounds/${roundNumber}/draft-pick`, body, {
+        params: authParams(auth),
+      })
+    );
+  }
+
+  /** Draft mode, admin: cancels the choice behind `teamId`'s match. */
+  draftUnpick(tournamentId: string, roundNumber: number, token: string, teamId: string) {
+    return firstValueFrom(
+      this.http.post<AdminTournamentView>(
+        `${API_BASE}/tournaments/${tournamentId}/rounds/${roundNumber}/draft-unpick`,
+        { teamId },
+        { params: { token } }
+      )
+    );
+  }
+
+  /** Admin: draft pick on behalf of a coach. */
+  adminDraftPick(tournamentId: string, roundNumber: number, token: string, body: DraftPickRequest) {
+    return firstValueFrom(
+      this.http.post<AdminTournamentView>(`${API_BASE}/tournaments/${tournamentId}/rounds/${roundNumber}/draft-pick`, body, {
+        params: { token },
+      })
     );
   }
 

@@ -13,6 +13,7 @@ import {
   type SquadStandingEntry,
   type StandingEntry,
   roundSquadOpponents,
+  draftPendingCoaches,
   triangleThirdSquad,
   formatTiebreakerValues,
   individualTiebreakerColumns,
@@ -552,6 +553,7 @@ export class ScoreboardComponent implements OnInit, OnDestroy {
     }
 
     const groupsByKey = new Map<string, PublicTournament['challenges']>();
+    for (const key of this.teamRoundKeyOrder(roundNumber, matches)) groupsByKey.set(key, []);
     for (const challenge of matches) {
       const key = this.squadPairKey(challenge);
       if (!groupsByKey.has(key)) groupsByKey.set(key, []);
@@ -564,6 +566,7 @@ export class ScoreboardComponent implements OnInit, OnDestroy {
     Array.from(groupsByKey.keys()).forEach((key, groupIndex) => {
       const [squadX, squadY] = key.split('|');
       const group = groupsByKey.get(key)!;
+      if (group.length === 0) return; // draft confrontation with no choice made yet (see draftPendingTables)
       const anchorSquad = this.teamSquadId(group[0].team1Id) === squadY ? squadY : squadX;
       group.forEach((challenge, i) => {
         const team1IsAnchor = this.teamSquadId(challenge.team1Id) === anchorSquad;
@@ -582,6 +585,31 @@ export class ScoreboardComponent implements OnInit, OnDestroy {
       });
     });
     return rows;
+  }
+
+  /**
+   * Draft round: its confrontations in the order decided at generation (squad pair keys, a
+   * triangle's as its matches have them), so a table keeps its number while coaches choose.
+   */
+  private teamRoundKeyOrder(roundNumber: number, matches: PublicTournament['challenges']): string[] {
+    const groups = this.tournament?.rounds.find((r) => r.number === roundNumber)?.squadGroups ?? [];
+    const matchKeys = matches.map((c) => this.squadPairKey(c));
+    return groups.flatMap((g) =>
+      g.length === 2 ? [[...g].sort().join('|')] : [...new Set(matchKeys.filter((k) => k.split('|').every((id) => g.includes(id))))]
+    );
+  }
+
+  /** Draft round: the confrontations where coaches still have to choose their opponent. */
+  draftPendingTables(roundNumber: number): { table: number; label: string; pending: number }[] {
+    const t = this.tournament;
+    if (!t) return [];
+    const keys = this.teamRoundKeyOrder(roundNumber, this.roundMatches(roundNumber));
+    const pending = new Set(draftPendingCoaches(t, roundNumber));
+    return keys.flatMap((key, i) => {
+      const [x, y] = key.split('|');
+      const left = t.teams.filter((tm) => pending.has(tm.id) && (tm.squadId === x || tm.squadId === y)).length;
+      return left ? [{ table: i + 1, label: `${this.squadName(x)} vs ${this.squadName(y)}`, pending: left }] : [];
+    });
   }
 
   roundTabId(roundNumber: number): string {

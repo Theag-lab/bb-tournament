@@ -60,6 +60,7 @@ import {
   type UpdateTournamentOrganizerRequest,
   ROSTER_RULESET_LABELS,
   ROSTER_RULESET_SQUAD_SIZE,
+  TEAM_PAIRING_LABELS,
   type RosterRulesetId,
   type UpdateRosterRulesetRequest,
 } from '@bb-tournament/shared';
@@ -287,6 +288,11 @@ export async function createTournament(c: Context) {
     throw badRequest(`rosterRuleset must be null or one of: ${Object.keys(ROSTER_RULESET_LABELS).join(', ')}`);
   }
   assertRulesetFitsFormat(rosterRuleset, format, squadSize);
+  const teamPairing = body?.teamPairing ?? 'double_swiss';
+  if (!(teamPairing in TEAM_PAIRING_LABELS)) {
+    throw badRequest(`teamPairing must be one of: ${Object.keys(TEAM_PAIRING_LABELS).join(', ')}`);
+  }
+
   const now = new Date().toISOString();
   const tournament: Tournament = {
     id,
@@ -305,6 +311,7 @@ export async function createTournament(c: Context) {
     rounds: [],
     format,
     squadSize,
+    ...(format === 'team' ? { teamPairing } : {}),
     squadScoring: format === 'team' ? mergeSquadScoring(NEW_TOURNAMENT_SQUAD_SCORING, body?.squadScoring) : null,
     squads: [],
     poolSize,

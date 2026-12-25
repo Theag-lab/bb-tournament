@@ -49,6 +49,8 @@ import {
   type RosterCheckView,
   type RosterRulesetId,
   type RosterSheetAnalysis,
+  draftConfrontationOf,
+  type DraftConfrontation,
 } from '@bb-tournament/shared';
 import { CurrentTournamentService } from '../../core/current-tournament.service';
 import { ApiService } from '../../core/api.service';
@@ -536,6 +538,10 @@ export class AdminDashboardComponent implements OnInit, OnDestroy {
     const team = this.derived.teamsById.get(teamId);
     if (!team) return '—';
     return this.isTeamFormat ? team.coachName : team.name;
+  }
+
+  coachNames(teamIds: string[]): string {
+    return teamIds.map((id) => this.teamCoach(id)).join(', ');
   }
 
   teamCoach(teamId: string): string {
@@ -1039,6 +1045,79 @@ export class AdminDashboardComponent implements OnInit, OnDestroy {
       );
       this.swapTeamId1 = '';
       this.swapTeamId2 = '';
+    } catch (err) {
+      this.roundError = extractErrorMessage(err);
+    } finally {
+      this.roundBusy = false;
+    }
+  }
+
+  // ---- Draft rounds ('swiss_draft' team pairing) ---------------------------------------------
+
+  get isDraftPairing(): boolean {
+    return this.tournament?.teamPairing === 'swiss_draft';
+  }
+
+  /** A round's confrontations where coaches still have to choose (pairs only; triangles are automatic). */
+  draftPendingGroups(roundNumber: number): DraftConfrontation[] {
+    const t = this.tournament;
+    const round = t?.rounds.find((r) => r.number === roundNumber);
+    if (!t || !round?.squadGroups) return [];
+    return round.squadGroups
+      .filter((g) => g.length === 2)
+      .map((g) => draftConfrontationOf(t, roundNumber, g[0]))
+      .filter((c): c is DraftConfrontation => !!c && c.unpaired.length > 0 && c.opponentUnpaired.length > 0);
+  }
+
+  /** A match of a draft confrontation (a coach's choice), not played yet: the admin can cancel it. */
+  isUndoableDraftMatch(roundNumber: number, challenge: AdminTournamentView['challenges'][number]): boolean {
+    const round = this.tournament?.rounds.find((r) => r.number === roundNumber);
+    const squadId = this.teamSquadId(challenge.team1Id);
+    return (
+      challenge.status === 'accepted' &&
+      !challenge.result &&
+      round?.squadGroups?.find((g) => g.includes(squadId ?? ''))?.length === 2
+    );
+  }
+
+  /** Admin draft form per confrontation (key: round|squad): the coach, and the opponent chosen for them. */
+  adminDraftCoach: Record<string, string> = {};
+  adminDraftOpponent: Record<string, string> = {};
+
+  draftKey(roundNumber: number, group: DraftConfrontation): string {
+    return `${roundNumber}|${group.squadId}`;
+  }
+
+  /** Opponents available to the coach picked in the admin form: the other side's coaches without one. */
+  adminDraftOpponents(roundNumber: number, group: DraftConfrontation): string[] {
+    const coach = this.adminDraftCoach[this.draftKey(roundNumber, group)];
+    if (!coach) return [];
+    return group.unpaired.includes(coach) ? group.opponentUnpaired : group.unpaired;
+  }
+
+  async adminDraftPick(roundNumber: number, group: DraftConfrontation): Promise<void> {
+    const key = this.draftKey(roundNumber, group);
+    const teamId = this.adminDraftCoach[key];
+    const opponentTeamId = this.adminDraftOpponent[key];
+    if (!teamId || !opponentTeamId) return;
+    this.roundBusy = true;
+    this.roundError = null;
+    try {
+      this.tournament = await this.api.adminDraftPick(this.tournamentId, roundNumber, this.token, { teamId, opponentTeamId });
+      delete this.adminDraftCoach[key];
+      delete this.adminDraftOpponent[key];
+    } catch (err) {
+      this.roundError = extractErrorMessage(err);
+    } finally {
+      this.roundBusy = false;
+    }
+  }
+
+  async draftUnpick(roundNumber: number, teamId: string): Promise<void> {
+    this.roundBusy = true;
+    this.roundError = null;
+    try {
+      this.tournament = await this.api.draftUnpick(this.tournamentId, roundNumber, this.token, teamId);
     } catch (err) {
       this.roundError = extractErrorMessage(err);
     } finally {

@@ -17,6 +17,7 @@ import {
   replacedTeamIds,
   resolveRosterTiers,
   resolveSquadScoring,
+  teamPairingOf,
 } from '@bb-tournament/shared';
 import { analyseRosterSheet } from '@bb-tournament/shared/dist/rosterSheetAnalysis';
 import { checkSquadRuleset, checkTeamRoster } from '@bb-tournament/shared/dist/rosterRulesetCheck';
@@ -150,9 +151,13 @@ export function toPublicTournament(t: Tournament, viewerTeamId: string | null = 
     // Round metadata (number + draft/launched status) never leaks pairing details, so it's
     // always shown — this lets the frontend know e.g. registration is closed while a draft
     // round is still being prepared, without exposing who's actually paired with whom yet.
-    rounds: t.rounds.map((r) => ({ number: r.number, status: r.status })),
+    // A launched draft round also shows its squad confrontations (coaches choose their opponents).
+    rounds: t.rounds.map((r) =>
+      r.status === 'launched' && r.squadGroups ? { number: r.number, status: r.status, squadGroups: r.squadGroups } : { number: r.number, status: r.status }
+    ),
     format: t.format,
     squadSize: t.squadSize,
+    teamPairing: teamPairingOf(t),
     squadScoring: t.squadScoring ? resolveSquadScoring(t.squadScoring) : null,
     squads: t.squads,
     poolSize: t.poolSize,
@@ -224,6 +229,7 @@ export function toAdminTournamentView(t: Tournament): AdminTournamentView {
     rounds: t.rounds,
     format: t.format,
     squadSize: t.squadSize,
+    teamPairing: teamPairingOf(t),
     squadScoring: t.squadScoring ? resolveSquadScoring(t.squadScoring) : null,
     squads: t.squads,
     poolSize: t.poolSize,

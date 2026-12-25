@@ -98,6 +98,11 @@
           <ng-container [ngTemplateOutlet]="pdfIcon"></ng-container>
         </button>
       </div>
+      <ul class="draft-pending" *ngIf="draftPendingTables(r.number) as pendingTables" [hidden]="pendingTables.length === 0">
+        <li *ngFor="let p of pendingTables">
+          🎯 Table {{ p.table }} : {{ p.label }} — draft en cours, {{ p.pending }} coach(s) sans adversaire.
+        </li>
+      </ul>
       <div class="table-wrap">
         <table>
           <thead>
@@ -134,7 +139,7 @@
               <td><span class="badge" [ngClass]="'badge-' + row.challenge.status">{{ row.challenge.status }}</span></td>
             </tr>
             </ng-container>
-            <tr *ngIf="roundMatches(r.number).length === 0">
+            <tr *ngIf="roundMatches(r.number).length === 0 && draftPendingTables(r.number).length === 0">
               <td [attr.colspan]="isTeamFormat ? 4 : 5" class="muted">Aucun match dans cette ronde.</td>
             </tr>
           </tbody>

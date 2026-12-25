@@ -203,6 +203,26 @@
             coachs vous-même depuis l'administration.
           </p>
         </div>
+        <div class="field">
+          <label>Appariement des coachs</label>
+          <label class="checkbox-field">
+            <input type="radio" name="teamPairing" value="double_swiss" [(ngModel)]="teamPairing" />
+            <span>
+              <strong>Double ronde suisse</strong>
+              <span class="muted"> — les équipes sont appariées en suisse, puis leurs coachs entre eux selon leur classement.</span>
+            </span>
+          </label>
+          <label class="checkbox-field">
+            <input type="radio" name="teamPairing" value="swiss_draft" [(ngModel)]="teamPairing" />
+            <span>
+              <strong>Ronde suisse avec draft</strong>
+              <span class="muted">
+                — les équipes sont appariées en suisse ; une fois la ronde lancée, les coachs choisissent leur
+                adversaire parmi ceux de l'équipe adverse qui restent, depuis « Gérer mon équipe ».
+              </span>
+            </span>
+          </label>
+        </div>
       </div>
 
       <div *ngSwitchCase="'mode'">
@@ -371,6 +391,8 @@
           <ng-container *ngIf="format === 'team'">
             <dt>Taille des équipes</dt>
             <dd>{{ squadSize }}</dd>
+            <dt>Appariement des coachs</dt>
+            <dd>{{ teamPairingLabels[teamPairing] }}</dd>
           </ng-container>
           <ng-container *ngIf="needsRoundCount">
             <dt>Nombre de rondes</dt>

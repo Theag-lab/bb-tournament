@@ -9,7 +9,7 @@
  */
 import { RACES } from './types';
 import { RACE_NAMES_FR } from './rosterNamesFr';
-import { leagueOf } from './rosters';
+import { leagueOf, skillOf } from './rosters';
 
 /** One text item: [text, x, y (from the bottom), width, height], in PDF points. */
 export type PdfTextItem = [string, number, number, number, number];
@@ -176,6 +176,29 @@ export function parseGold(s: string): number | null {
 }
 
 /**
+ * The lines of a skills cell as one list. A line ending (or the next starting) with a comma just
+ * continues the list; otherwise the line break is either between two skills (one per line, no
+ * comma) or inside a wrapped skill ("…, Thick" / "Skull, Throw Team-mate"): it separates two
+ * skills only when both halves are skills on their own.
+ */
+function joinSkillLines(lines: string[]): string {
+  const clean = (s: string) => s.replace(/\(\s*\d+\s*(PSP|SPP)\s*\)/gi, '').replace(/\*/g, '').trim();
+  let text = '';
+  for (const raw of lines) {
+    const line = raw.trim();
+    if (!line) continue;
+    if (!text || /,\s*$/.test(text) || line.startsWith(',')) {
+      text = text ? `${text} ${line}` : line;
+      continue;
+    }
+    const tail = clean(text.slice(text.lastIndexOf(',') + 1));
+    const head = clean(line.split(',')[0]);
+    text = skillOf(tail) && skillOf(head) ? `${text}, ${line}` : `${text} ${line}`;
+  }
+  return text;
+}
+
+/**
  * "Loner (4+)*", "Garde* (8 PSP)" -> clean skill names. A Star Player's special rule
  * ("Special skill: Frenzied Rush", bbtc.pl) is not a skill: dropped.
  */
@@ -231,7 +254,7 @@ function parsePlayers(lines: Line[], header: { index: number; columns: HeaderCol
       ag: stat('ag'),
       pa: stat('pa'),
       av: stat('av'),
-      skills: splitSkills((cells.get('skills') ?? []).map(lineText).join(', ').replace(/,\s*,/g, ',')),
+      skills: splitSkills(joinSkillLines((cells.get('skills') ?? []).map(lineText))),
       cost: parseGold(text('cost')),
     };
   });

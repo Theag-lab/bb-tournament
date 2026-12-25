@@ -166,3 +166,10 @@ describe('helpers', () => {
     assert.equal(raceOf('Coach'), null);
   });
 });
+
+test('a skill wrapped onto the next line stays one skill (bbtc.pl, « Thick » / « Skull »)', () => {
+  const sheet = parseRosterSheet(fixture('bbtc-wood-elf'))!;
+  const treeman = sheet.players.find((p) => p.number === 12)!;
+  assert.deepEqual(treeman.skills, ['Loner (4+)', 'Mighty Blow', 'Stand Firm', 'Strong Arm', 'Take Root', 'Thick Skull', 'Throw Team-mate']);
+  assert.deepEqual(sheet.players.find((p) => p.number === 11)!.skills, ['Pass', 'Safe Pair of Hands', 'Leader']);
+});

@@ -269,11 +269,12 @@
         <button
           type="button"
           class="btn btn-primary"
-          [disabled]="roundBusy || t.rounds.length >= (t.roundCount || 0)"
+          [disabled]="roundBusy || t.rounds.length >= (t.roundCount || 0) || !!nextRoundBlocker"
           (click)="generateRound()"
         >
           {{ roundBusy ? 'Génération…' : 'Générer la ronde ' + (t.rounds.length + 1) }}
         </button>
+        <p class="muted" style="margin: 0.3rem 0 0" *ngIf="t.rounds.length < (t.roundCount || 0) && nextRoundBlocker as why">{{ why }}</p>
       </ng-container>
 
       <ng-container *ngIf="isPoolsKnockout">

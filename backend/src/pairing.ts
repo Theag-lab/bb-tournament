@@ -65,7 +65,11 @@ export function assertPreviousRoundComplete(t: Tournament, roundNumber: number):
   if (roundNumber <= 1) return;
   const previousRoundNumber = t.rounds[t.rounds.length - 1].number;
   const previousChallenges = t.challenges.filter((c) => c.round === previousRoundNumber);
-  if (!previousChallenges.every((c) => c.status === 'completed')) {
-    throw forbidden(`Round ${previousRoundNumber} is not finished yet`, 'previous_round_unfinished');
+  const unfinished = previousChallenges.filter((c) => c.status !== 'completed').length;
+  if (unfinished > 0) {
+    throw forbidden(
+      `Ronde ${previousRoundNumber} pas terminée : ${unfinished} match(s) sans résultat confirmé`,
+      'previous_round_unfinished'
+    );
   }
 }

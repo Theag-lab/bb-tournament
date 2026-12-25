@@ -1113,6 +1113,22 @@ export class AdminDashboardComponent implements OnInit, OnDestroy {
     }
   }
 
+  /**
+   * Why the next round can't be generated yet (the server refuses it too): the last round still
+   * in preparation, coaches still drafting, or matches not finished. Null when it can.
+   */
+  get nextRoundBlocker(): string | null {
+    const t = this.tournament;
+    const last = t?.rounds.at(-1);
+    if (!t || !last) return null;
+    if (last.status === 'draft') return `La ronde ${last.number} est en préparation : lancez-la avant de générer la suivante.`;
+    const drafting = draftPendingCoaches(t, last.number).length;
+    if (drafting > 0) return `Ronde ${last.number} : ${drafting} coach(s) n'ont pas encore choisi leur adversaire.`;
+    const unfinished = t.challenges.filter((c) => c.round === last.number && c.status !== 'completed').length;
+    if (unfinished > 0) return `Ronde ${last.number} : ${unfinished} match(s) pas encore terminé(s) (résultat saisi et confirmé).`;
+    return null;
+  }
+
   // ---- Draft rounds ('swiss_draft' team pairing) ---------------------------------------------
 
   get isDraftPairing(): boolean {

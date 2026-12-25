@@ -185,6 +185,25 @@ export class BbTournamentStack extends cdk.Stack {
       minTtl: cdk.Duration.seconds(0),
     });
 
+    // Angular client-side routing: a page path (/tournaments/x/admin/…) is served index.html, on the
+    // site behavior only. Distribution-wide errorResponses did that before, but they also turned
+    // every API 403/404 into index.html with a 200 status, so the app showed « Erreur 200 » instead
+    // of the API's message.
+    const spaRouting = new cloudfront.Function(this, 'SpaRoutingFunction', {
+      runtime: cloudfront.FunctionRuntime.JS_2_0,
+      comment: 'Serve index.html for Angular routes (paths without a static file extension)',
+      code: cloudfront.FunctionCode.fromInline(`
+function handler(event) {
+  var request = event.request;
+  var last = request.uri.split('/').pop();
+  if (!/\\.(js|mjs|css|map|html|png|jpe?g|gif|webp|svg|ico|json|txt|xml|webmanifest|woff2?|ttf)$/i.test(last)) {
+    request.uri = '/index.html';
+  }
+  return request;
+}
+`),
+    });
+
     const distribution = new cloudfront.Distribution(this, 'Distribution', {
       priceClass: cloudfront.PriceClass.PRICE_CLASS_100,
       defaultRootObject: 'index.html',
@@ -194,6 +213,7 @@ export class BbTournamentStack extends cdk.Stack {
         origin: origins.S3BucketOrigin.withOriginAccessControl(siteBucket),
         viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
         cachePolicy: cloudfront.CachePolicy.CACHING_OPTIMIZED,
+        functionAssociations: [{ function: spaRouting, eventType: cloudfront.FunctionEventType.VIEWER_REQUEST }],
       },
       additionalBehaviors: {
         '/api/*': {
@@ -211,11 +231,6 @@ export class BbTournamentStack extends cdk.Stack {
           cachePolicy: rosterImageCachePolicy,
         },
       },
-      errorResponses: [
-        // Angular client-side routing: unknown paths fall back to index.html.
-        { httpStatus: 403, responseHttpStatus: 200, responsePagePath: '/index.html', ttl: cdk.Duration.seconds(0) },
-        { httpStatus: 404, responseHttpStatus: 200, responsePagePath: '/index.html', ttl: cdk.Duration.seconds(0) },
-      ],
     });
 
     const frontendBuildDir = path.join(__dirname, '..', '..', 'frontend', 'dist', 'frontend', 'browser');

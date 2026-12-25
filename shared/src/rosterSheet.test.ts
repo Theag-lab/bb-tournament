@@ -2,7 +2,7 @@ import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { parseGold, parseRosterSheet, raceOf, type PdfTextItem, type RosterSheet } from './rosterSheet';
+import { EMPTY_INDUCEMENTS, parseGold, parseRosterSheet, raceOf, type PdfTextItem, type RosterSheet } from './rosterSheet';
 import { analyseRosterSheet } from './rosterSheetAnalysis';
 
 // Text items of the first page of two real sheets, extracted with pdf.js (backend/src/rosterPdf.ts).
@@ -66,7 +66,7 @@ describe('parseRosterSheet — maralpin sheet (French, glyph-split text)', () =>
     assert.equal(sheet.teamName, 'Test');
     assert.equal(sheet.rerolls, 2);
     assert.equal(sheet.apothecary, true);
-    assert.deepEqual(sheet.inducements, { mascot: 1, kegs: 0, bribes: 0, riotousRookies: 0, halflingChef: 0 });
+    assert.deepEqual(sheet.inducements, { ...EMPTY_INDUCEMENTS, mascot: 1, kegs: 0, bribes: 0, riotousRookies: 0, halflingChef: 0 });
   });
 
   test('the 14 players, "(8 PSP)" notes and "*" removed', () => {
@@ -118,7 +118,7 @@ describe('analyseRosterSheet', () => {
   const sheetWith = (players: Partial<RosterSheet['players'][number]>[], race: string | null = 'Goblins'): RosterSheet => ({
     source: 'unknown', race, raceLabel: race, league: null, teamName: null, coachName: null, rerolls: null, apothecary: null,
     assistantCoaches: null, cheerleaders: null, dedicatedFans: null,
-    inducements: { mascot: null, kegs: null, bribes: null, riotousRookies: null, halflingChef: null },
+    inducements: { ...EMPTY_INDUCEMENTS, mascot: null, kegs: null, bribes: null, riotousRookies: null, halflingChef: null },
     players: players.map((p, i) => ({ number: i + 1, name: null, position: '', ma: null, st: null, ag: null, pa: null, av: null, skills: [], cost: null, ...p })),
   });
 

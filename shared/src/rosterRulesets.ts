@@ -1,7 +1,8 @@
 /**
  * Tournament roster rulesets, checked on top of rosterSheetAnalysis.ts: budgets, skill purchases
- * (SPP), stacking, Star Players, inducements, and the squad-wide rules. First (and so far only)
- * ruleset: the NAF World Cup 2027, Rules Pack v3.2 (resurrection, skills bought with SPP).
+ * (SPP), stacking, Star Players, inducements, and the squad-wide rules: the NAF World Cup 2027,
+ * Rules Pack v3.2 (resurrection, skills bought with SPP), plus the helpers other rulesets share
+ * (rosterRulesetPicbowl.ts). rosterRulesetCheck.ts picks the ruleset.
  */
 import type { RosterSheet } from './rosterSheet';
 import type { AnalysedPlayer, RosterSheetAnalysis, RosterSheetIssue } from './rosterSheetAnalysis';
@@ -52,6 +53,17 @@ export interface RosterRuleset {
   };
 }
 
+/** Blood Bowl 2025 roster-building sideline costs (neither ruleset changes them). */
+export const BB2025_SIDELINE = {
+  apothecary: 50_000,
+  assistantCoach: 10_000,
+  assistantCoachesMax: 6,
+  cheerleader: 10_000,
+  cheerleadersMax: 6,
+  dedicatedFan: 5_000,
+  dedicatedFansMax: 3,
+};
+
 const tier = (gold: number, spp: number, races: string[]): RulesetTier => ({
   gold,
   spp,
@@ -99,15 +111,7 @@ export const WC2027_RULESET: RosterRuleset = {
     'Maple Highgrove', 'Skitter Stab-Stab', 'Skrorg Snowpelt',
   ],
   // Blood Bowl 2025 roster-building costs (the Rules Pack doesn't change them).
-  sideline: {
-    apothecary: 50_000,
-    assistantCoach: 10_000,
-    assistantCoachesMax: 6,
-    cheerleader: 10_000,
-    cheerleadersMax: 6,
-    dedicatedFan: 5_000,
-    dedicatedFansMax: 3,
-  },
+  sideline: BB2025_SIDELINE,
   inducements: {
     mascot: { cost: 25_000, max: 1 },
     kegs: { cost: 50_000, max: 2 },
@@ -117,10 +121,13 @@ export const WC2027_RULESET: RosterRuleset = {
   },
 };
 
-export const ROSTER_RULESETS: Record<RosterRulesetId, RosterRuleset> = { wc2027: WC2027_RULESET };
-
 export interface RulesetSummary {
   rulesetName: string;
+  /** The team's tier in the ruleset ("Tiers 3", "1 160k / 52 PSP"), null when its race isn't in it. */
+  tierName: string | null;
+  /** Budgets and counts, in French, ready to show (one line each). */
+  lines: string[];
+  /** World Cup tier (null for other rulesets). */
   tier: RulesetTier | null;
   goldSpent: number;
   /** SPP spent on skills, Star Player tax excluded. */
@@ -136,8 +143,66 @@ export interface RulesetCheck {
   issues: RosterSheetIssue[];
 }
 
-const k = (n: number): string => `${Math.round(n / 1000)}k`;
-const label = (p: AnalysedPlayer): string => (p.number !== null ? `n°${p.number} (${p.printedPosition})` : p.printedPosition);
+export const k = (n: number): string => `${Math.round(n / 1000)}k`;
+export const label = (p: AnalysedPlayer): string => (p.number !== null ? `n°${p.number} (${p.printedPosition})` : p.printedPosition);
+
+/** Count of an inducement, with an error past its maximum. */
+export function limitedCount(count: number | null, max: number, what: string, error: (m: string) => void): number {
+  const n = count ?? 0;
+  if (n > max) error(`${n} ${what} : ${max} maximum.`);
+  return n;
+}
+
+/** Gold of the players (official costs), re-rolls and sideline staff. */
+export function playersAndSidelineGold(
+  sheet: RosterSheet,
+  analysis: RosterSheetAnalysis,
+  roster: RosterDefinition,
+  sideline: RosterRuleset['sideline'],
+  error: (m: string) => void
+): number {
+  let gold = analysis.players.reduce((sum, p) => sum + (p.officialCost ?? p.cost ?? 0), 0);
+  const rerolls = sheet.rerolls ?? 0;
+  if (rerolls > roster.maxRerolls) error(`${rerolls} relances : ${roster.maxRerolls} maximum.`);
+  gold += rerolls * roster.rerollCost;
+  if (sheet.apothecary) {
+    if (!roster.apothecary) error(`Les ${roster.race} ne peuvent pas avoir d'apothicaire.`);
+    gold += sideline.apothecary;
+  }
+  gold += limitedCount(sheet.assistantCoaches, sideline.assistantCoachesMax, 'assistants', error) * sideline.assistantCoach;
+  gold += limitedCount(sheet.cheerleaders, sideline.cheerleadersMax, 'cheerleaders', error) * sideline.cheerleader;
+  gold += limitedCount(sheet.dedicatedFans, sideline.dedicatedFansMax, 'fans dévoués', error) * sideline.dedicatedFan;
+  return gold;
+}
+
+/** French names of the inducements a sheet can list, for "not allowed" messages. */
+export const INDUCEMENT_NAMES_FR: Record<keyof RosterSheet['inducements'], string> = {
+  mascot: "mascotte d'équipe",
+  kegs: 'fûts de Blitz Premium',
+  bribes: 'pots-de-vin',
+  riotousRookies: 'débutants déchaînés',
+  halflingChef: 'chef cuistot halfling',
+  weatherMage: 'mage météo',
+  wanderingApothecaries: 'apothicaire ambulant',
+  mortuaryAssistant: 'assistant funéraire',
+  plagueDoctor: 'médecin de la peste',
+  biasedReferee: 'arbitre partial',
+  prayersToNuffle: 'prières à Nuffle',
+  extraTraining: 'entraînement supplémentaire',
+};
+
+/** Errors for inducements bought on the sheet that the ruleset doesn't offer. */
+export function forbiddenInducements(
+  sheet: RosterSheet,
+  allowed: readonly (keyof RosterSheet['inducements'])[],
+  error: (m: string) => void
+): void {
+  for (const key of Object.keys(INDUCEMENT_NAMES_FR) as (keyof RosterSheet['inducements'])[]) {
+    if (!allowed.includes(key) && (sheet.inducements[key] ?? 0) > 0) {
+      error(`Coup de pouce non autorisé dans ce ruleset : ${INDUCEMENT_NAMES_FR[key]}.`);
+    }
+  }
+}
 
 /** SPP cost of a player's bought skills, in the order listed (1st, 2nd…). */
 export function skillsSppCost(player: AnalysedPlayer, ruleset: RosterRuleset): number {
@@ -161,6 +226,8 @@ export function checkRosterRuleset(sheet: RosterSheet, analysis: RosterSheetAnal
   const teamTier = analysis.race ? ruleset.tiers.find((t) => t.races.includes(analysis.race!)) ?? null : null;
   const summary: RulesetSummary = {
     rulesetName: ruleset.name,
+    tierName: teamTier ? `${k(teamTier.gold)} / ${teamTier.spp} PSP` : null,
+    lines: [],
     tier: teamTier,
     goldSpent: 0,
     sppSpent: 0,
@@ -217,24 +284,10 @@ export function checkRosterRuleset(sheet: RosterSheet, analysis: RosterSheetAnal
   }
 
   // Gold: players at their official cost, sideline, inducements.
-  const s = ruleset.sideline;
   const ind = ruleset.inducements;
-  let gold = analysis.players.reduce((sum, p) => sum + (p.officialCost ?? p.cost ?? 0), 0);
-  const rerolls = sheet.rerolls ?? 0;
-  if (rerolls > roster.maxRerolls) error(`${rerolls} relances : ${roster.maxRerolls} maximum.`);
-  gold += rerolls * roster.rerollCost;
-  if (sheet.apothecary) {
-    if (!roster.apothecary) error(`Les ${roster.race} ne peuvent pas avoir d'apothicaire.`);
-    gold += s.apothecary;
-  }
-  const limited = (count: number | null, max: number, what: string): number => {
-    const n = count ?? 0;
-    if (n > max) error(`${n} ${what} : ${max} maximum.`);
-    return n;
-  };
-  gold += limited(sheet.assistantCoaches, s.assistantCoachesMax, 'assistants') * s.assistantCoach;
-  gold += limited(sheet.cheerleaders, s.cheerleadersMax, 'cheerleaders') * s.cheerleader;
-  gold += limited(sheet.dedicatedFans, s.dedicatedFansMax, 'fans dévoués') * s.dedicatedFan;
+  let gold = playersAndSidelineGold(sheet, analysis, roster, ruleset.sideline, error);
+  const limited = (count: number | null, max: number, what: string): number => limitedCount(count, max, what, error);
+  forbiddenInducements(sheet, ['mascot', 'kegs', 'bribes', 'riotousRookies', 'halflingChef'], error);
 
   gold += limited(sheet.inducements.mascot, ind.mascot.max, 'mascottes') * ind.mascot.cost;
   gold += limited(sheet.inducements.kegs, ind.kegs.max, "fûts de Blitzer's Best") * ind.kegs.cost;
@@ -258,6 +311,11 @@ export function checkRosterRuleset(sheet: RosterSheet, analysis: RosterSheetAnal
 
   summary.goldSpent = gold;
   if (gold > teamTier.gold) error(`Budget d'or dépassé : ${k(gold)} dépensés sur ${k(teamTier.gold)}.`);
+  summary.lines = [
+    `Or : ${k(gold)} / ${k(teamTier.gold)} · PSP : ${sppTotal} / ${teamTier.spp}` +
+      (summary.starTax ? ` (dont ${summary.starTax} de taxe Star Players)` : '') +
+      ` · Joueurs à 2 compétences : ${summary.stackPlayersUsed} / ${stackAllowed}`,
+  ];
 
   return { summary, issues };
 }

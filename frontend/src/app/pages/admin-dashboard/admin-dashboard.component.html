@@ -264,6 +264,7 @@
           <option value="">Rosters BB2025 seulement (postes, compétences, limites)</option>
           <option *ngFor="let r of rosterRulesetOptions" [value]="r[0]">{{ r[1] }}</option>
         </select>
+        <p class="muted" *ngIf="t.format === 'team' && t.squadSize !== 2">Picbowl 4 n'est possible qu'en équipes de 2 coachs.</p>
         <p class="muted" *ngIf="t.rosterRuleset">
           Les coachs doivent envoyer un PDF ; un roster sans erreur est validé automatiquement à l'envoi. Vous pouvez
           toujours valider ou renvoyer un roster à la main.
@@ -306,14 +307,11 @@
                 </p>
                 <p class="muted" *ngIf="a.league || rc.ruleset">
                   <ng-container *ngIf="a.league">Ligue : {{ a.league }}{{ a.leagueFromSheet ? '' : ' (déduite)' }}</ng-container>
-                  <ng-container *ngIf="rc.ruleset as r">
-                    <ng-container *ngIf="r.tier">
-                      · Or : {{ gold(r.goldSpent) }} / {{ gold(r.tier.gold) }} · PSP : {{ r.sppSpent + r.starTax }} / {{ r.tier.spp }}{{ r.starTax ? ' (dont ' + r.starTax + ' de taxe Star Players)' : '' }}
-                      · Cumuls : {{ r.stackPlayersUsed }}
-                    </ng-container>
-                    <ng-container *ngIf="r.starPlayers.length"> · Star Players : {{ r.starPlayers.join(', ') }}</ng-container>
-                  </ng-container>
+                  <ng-container *ngIf="rc.ruleset?.starPlayers?.length"> · Star Players : {{ rc.ruleset!.starPlayers.join(', ') }}</ng-container>
                 </p>
+                <ul class="roster-check-lines muted" *ngIf="rc.ruleset?.lines?.length">
+                  <li *ngFor="let line of rc.ruleset!.lines">{{ line }}</li>
+                </ul>
                 <ul class="roster-check-issues" *ngIf="rc.issues.length > 0">
                   <li *ngFor="let issue of rc.issues" [class.roster-check-ko]="issue.level === 'error'">
                     {{ issue.level === 'error' ? '❌' : '⚠️' }} {{ issue.message }}

@@ -80,14 +80,23 @@ export interface StoredRosterSheet {
 }
 
 /** Tournament roster rulesets the automatic check knows (rosterRulesets.ts). */
-export type RosterRulesetId = 'wc2027';
+export type RosterRulesetId = 'wc2027' | 'picbowl4';
 
 export const ROSTER_RULESET_LABELS: Record<RosterRulesetId, string> = {
   wc2027: 'Coupe du Monde NAF 2027 (Rules Pack v3.2)',
+  picbowl4: "Picbowl 4 (squads de 2, or d'équipe partagé)",
 };
 
-/** bbtc.pl's id for each ruleset, for "build your roster" links (?ruleset=…). */
-export const ROSTER_RULESET_BBTC_IDS: Record<RosterRulesetId, string> = {
+/**
+ * Rulesets made for squads of a given size (Picbowl: pairs sharing a gold bonus): only offered in
+ * team format, with that squad size.
+ */
+export const ROSTER_RULESET_SQUAD_SIZE: Partial<Record<RosterRulesetId, number>> = {
+  picbowl4: 2,
+};
+
+/** bbtc.pl's id for each ruleset it knows, for "build your roster" links (?ruleset=…). */
+export const ROSTER_RULESET_BBTC_IDS: Partial<Record<RosterRulesetId, string>> = {
   wc2027: 'WC2027_05',
 };
 
@@ -95,7 +104,8 @@ export const ROSTER_RULESET_BBTC_IDS: Record<RosterRulesetId, string> = {
 export function bbtcTeamBuilderUrl(race: string | null, ruleset: RosterRulesetId | null): string {
   const slug = race ? BBTC_TEAM_SLUGS[race] : undefined;
   const base = `https://bbtc.pl/team/bb2025${slug ? `/${slug}` : ''}`;
-  return ruleset ? `${base}?ruleset=${encodeURIComponent(ROSTER_RULESET_BBTC_IDS[ruleset])}` : base;
+  const bbtcRuleset = ruleset ? ROSTER_RULESET_BBTC_IDS[ruleset] : undefined;
+  return bbtcRuleset ? `${base}?ruleset=${encodeURIComponent(bbtcRuleset)}` : base;
 }
 
 /**

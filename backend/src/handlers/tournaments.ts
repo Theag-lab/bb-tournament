@@ -59,6 +59,8 @@ import {
   type UpdateResultValidationSettingsRequest,
   type UpdateTournamentOrganizerRequest,
   ROSTER_RULESET_LABELS,
+  ROSTER_RULESET_SQUAD_SIZE,
+  type RosterRulesetId,
   type UpdateRosterRulesetRequest,
 } from '@bb-tournament/shared';
 import * as storage from '../storage';
@@ -284,7 +286,7 @@ export async function createTournament(c: Context) {
   if (rosterRuleset !== null && !(rosterRuleset in ROSTER_RULESET_LABELS)) {
     throw badRequest(`rosterRuleset must be null or one of: ${Object.keys(ROSTER_RULESET_LABELS).join(', ')}`);
   }
-
+  assertRulesetFitsFormat(rosterRuleset, format, squadSize);
   const now = new Date().toISOString();
   const tournament: Tournament = {
     id,
@@ -420,6 +422,17 @@ export async function updateDisplaySettings(c: Context) {
   return c.json(toAdminTournamentView(tournament));
 }
 
+/** A squad ruleset (Picbowl: pairs) needs the team format with its squad size. */
+function assertRulesetFitsFormat(ruleset: RosterRulesetId | null, format: TournamentFormat, squadSize: number | null): void {
+  const size = ruleset ? ROSTER_RULESET_SQUAD_SIZE[ruleset] : undefined;
+  if (size !== undefined && (format !== 'team' || squadSize !== size)) {
+    throw badRequest(
+      `${ROSTER_RULESET_LABELS[ruleset!]} : réservé aux tournois par équipes de ${size} coachs.`,
+      'roster_ruleset_format'
+    );
+  }
+}
+
 export async function updateRosterRuleset(c: Context) {
   const id = c.req.param('tournamentId')!;
   const token = c.req.query('token');
@@ -431,6 +444,7 @@ export async function updateRosterRuleset(c: Context) {
 
   await storage.updateTournament(id, (t) => {
     requireAdmin(t, token);
+    assertRulesetFitsFormat(rosterRuleset, t.format, t.squadSize);
     t.rosterRuleset = rosterRuleset;
   });
 

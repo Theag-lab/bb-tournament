@@ -2,7 +2,7 @@ import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { parseRosterSheet, type PdfTextItem, type RosterSheet } from './rosterSheet';
+import { EMPTY_INDUCEMENTS, parseRosterSheet, type PdfTextItem, type RosterSheet } from './rosterSheet';
 import { analyseRosterSheet } from './rosterSheetAnalysis';
 import { checkRosterRuleset, checkSquadRosters, starTaxOf, WC2027_RULESET } from './rosterRulesets';
 import { rosterOf, starPlayerOf, starPlayersIn, starPlaysFor, teamLeagueOptions, BB2025_STAR_PLAYERS } from './rosters';
@@ -17,7 +17,7 @@ function sheet(race: string, players: Partial<RosterSheet['players'][number]>[],
   return {
     source: 'unknown', race, raceLabel: race, league: null, teamName: null, coachName: null, rerolls: 0, apothecary: false,
     assistantCoaches: 0, cheerleaders: 0, dedicatedFans: 0,
-    inducements: { mascot: 0, kegs: 0, bribes: 0, riotousRookies: 0, halflingChef: 0 },
+    inducements: { ...EMPTY_INDUCEMENTS, mascot: 0, kegs: 0, bribes: 0, riotousRookies: 0, halflingChef: 0 },
     players: players.map((p, i) => ({ number: i + 1, name: null, position: '', ma: null, st: null, ag: null, pa: null, av: null, skills: [], cost: null, ...p })),
     ...extra,
   };
@@ -143,15 +143,15 @@ describe('WC 2027 ruleset', () => {
   });
 
   test('bribes: Bribery and Corruption price and limit, capped at 2 with a Secret Weapon star', () => {
-    const withBomber = check(sheet('Goblins', [...linemen(11), { position: 'Bomber Dribblesnot' }], { inducements: { mascot: 0, kegs: 0, bribes: 3, riotousRookies: 0, halflingChef: 0 } }));
+    const withBomber = check(sheet('Goblins', [...linemen(11), { position: 'Bomber Dribblesnot' }], { inducements: { ...EMPTY_INDUCEMENTS, mascot: 0, kegs: 0, bribes: 3, riotousRookies: 0, halflingChef: 0 } }));
     assert.ok(withBomber.messages.some((m) => /3 pots-de-vin : 2 maximum \(Boomer|3 pots-de-vin : 2 maximum/.test(m)), withBomber.messages.join('\n'));
-    const plain = check(sheet('Goblins', linemen(11), { inducements: { mascot: 0, kegs: 0, bribes: 6, riotousRookies: 0, halflingChef: 0 } }));
+    const plain = check(sheet('Goblins', linemen(11), { inducements: { ...EMPTY_INDUCEMENTS, mascot: 0, kegs: 0, bribes: 6, riotousRookies: 0, halflingChef: 0 } }));
     assert.equal(plain.summary.goldSpent, 11 * 40_000 + 6 * 50_000);
     assert.ok(!plain.messages.some((m) => /pots-de-vin/.test(m)));
   });
 
   test('Halfling Master Chef: 100k for Halflings, 300k for the others', () => {
-    const chef = { mascot: 0, kegs: 0, bribes: 0, riotousRookies: 0, halflingChef: 1 };
+    const chef = { ...EMPTY_INDUCEMENTS, mascot: 0, kegs: 0, bribes: 0, riotousRookies: 0, halflingChef: 1 };
     const goblins = check(sheet('Goblins', linemen(11), { inducements: chef }));
     assert.equal(goblins.summary.goldSpent, 11 * 40_000 + 300_000);
     const halflings = check(sheet('Halflings', Array.from({ length: 11 }, () => ({ position: 'Halfling Hopeful' })), { inducements: chef }));
@@ -160,7 +160,7 @@ describe('WC 2027 ruleset', () => {
   });
 
   test('riotous rookies only for Ogres and Snotlings; gold over budget', () => {
-    const r = check(sheet('Goblins', linemen(16), { rerolls: 8, inducements: { mascot: 0, kegs: 0, bribes: 0, riotousRookies: 1, halflingChef: 0 } }));
+    const r = check(sheet('Goblins', linemen(16), { rerolls: 8, inducements: { ...EMPTY_INDUCEMENTS, mascot: 0, kegs: 0, bribes: 0, riotousRookies: 1, halflingChef: 0 } }));
     assert.ok(r.messages.includes('Recrues turbulentes : réservées aux Ogres et aux Snotlings.'), r.messages.join('\n'));
     assert.ok(r.messages.some((m) => /Budget d'or dépassé/.test(m)));
   });

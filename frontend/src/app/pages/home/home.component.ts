@@ -18,6 +18,7 @@ import {
   type TournamentFormat,
   type TournamentMode,
   ROSTER_RULESET_LABELS,
+  ROSTER_RULESET_SQUAD_SIZE,
   type RosterRulesetId,
 } from '@bb-tournament/shared';
 import { ApiService } from '../../core/api.service';
@@ -151,7 +152,26 @@ export class HomeComponent implements OnInit, OnDestroy {
   qualifiersPerPool = 2;
   requireRosterValidation = false;
   rosterRuleset: RosterRulesetId | null = null;
-  readonly rosterRulesetOptions = Object.entries(ROSTER_RULESET_LABELS) as [RosterRulesetId, string][];
+  /** Rulesets fitting the chosen format (Picbowl: squads of 2 only). */
+  get rosterRulesetOptions(): [RosterRulesetId, string][] {
+    return (Object.entries(ROSTER_RULESET_LABELS) as [RosterRulesetId, string][]).filter(([id]) => this.rulesetFits(id));
+  }
+
+  private rulesetFits(id: RosterRulesetId): boolean {
+    const size = ROSTER_RULESET_SQUAD_SIZE[id];
+    return size === undefined || (this.format === 'team' && this.squadSize === size);
+  }
+
+  /** The chosen ruleset, unless the format was changed since to one it doesn't fit. */
+  get effectiveRosterRuleset(): RosterRulesetId | null {
+    return this.rosterRuleset && this.rulesetFits(this.rosterRuleset) ? this.rosterRuleset : null;
+  }
+
+  get rosterRulesetNote(): string | null {
+    return this.effectiveRosterRuleset === 'picbowl4'
+      ? "Picbowl : squads de 2, l'or bonus des tiers est partagé entre les deux coachs ; chaque coach voit l'or d'équipe qu'il utilise, et s'il en prend à son coéquipier ou lui en laisse. bbtc.pl ne connaît pas ce ruleset : les coachs y construisent leur équipe sans ruleset."
+      : null;
+  }
 
   onRosterRulesetChange(): void {
     // Automatic validation goes through the roster validation flow.
@@ -282,8 +302,8 @@ export class HomeComponent implements OnInit, OnDestroy {
         name,
         organizerCoachName: this.organizerCoachName.trim(),
         id: this.id.trim(),
-        requireRosterValidation: this.requireRosterValidation || this.rosterRuleset !== null,
-        rosterRuleset: this.rosterRuleset,
+        requireRosterValidation: this.requireRosterValidation || this.effectiveRosterRuleset !== null,
+        rosterRuleset: this.effectiveRosterRuleset,
         requireResultConfirmation: this.requireResultConfirmation,
         isPublic: this.isPublic,
         format: this.format,

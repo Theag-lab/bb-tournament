@@ -303,11 +303,12 @@
       <div *ngSwitchCase="'validation'">
         <div class="field">
           <label for="roster-ruleset">Vérification automatique des rosters</label>
-          <select id="roster-ruleset" name="rosterRuleset" [(ngModel)]="rosterRuleset" (ngModelChange)="onRosterRulesetChange()">
+          <select id="roster-ruleset" name="rosterRuleset" [ngModel]="effectiveRosterRuleset" (ngModelChange)="rosterRuleset = $event; onRosterRulesetChange()">
             <option [ngValue]="null">Aucune</option>
             <option *ngFor="let r of rosterRulesetOptions" [ngValue]="r[0]">{{ r[1] }}</option>
           </select>
-          <p class="muted" *ngIf="rosterRuleset">
+          <p class="muted" *ngIf="rosterRulesetNote as note">{{ note }}</p>
+          <p class="muted" *ngIf="effectiveRosterRuleset">
             Les coachs devront envoyer leur roster en PDF (export de
             <a href="https://bbtc.pl/team/bb2025" target="_blank" rel="noopener noreferrer">bbtc.pl</a>). Il est vérifié
             automatiquement : sans erreur, il est validé tout de suite ; sinon les erreurs sont affichées au coach, et
@@ -319,13 +320,13 @@
             type="checkbox"
             name="requireRosterValidation"
             [(ngModel)]="requireRosterValidation"
-            [disabled]="rosterRuleset !== null"
+            [disabled]="effectiveRosterRuleset !== null"
           />
           <span>
             Activer la vérification des rosters par l'admin
             <span class="muted">
               — chaque coach devra soumettre son roster pour validation avant de pouvoir jouer sereinement ; une fois
-              validé, le roster ne peut plus être modifié.{{ rosterRuleset ? ' (Obligatoire avec la vérification automatique.)' : '' }}
+              validé, le roster ne peut plus être modifié.{{ effectiveRosterRuleset ? ' (Obligatoire avec la vérification automatique.)' : '' }}
             </span>
           </span>
         </label>
@@ -386,7 +387,7 @@
           <dt>Vérification des rosters</dt>
           <dd>{{ requireRosterValidation ? 'Activée' : 'Désactivée' }}</dd>
           <dt>Vérification automatique</dt>
-          <dd>{{ rosterRuleset ? rosterRulesetLabel(rosterRuleset) + ' (roster en PDF)' : 'Aucune' }}</dd>
+          <dd>{{ effectiveRosterRuleset ? rosterRulesetLabel(effectiveRosterRuleset) + ' (roster en PDF)' : 'Aucune' }}</dd>
           <dt>Barème et départages</dt>
           <dd>Coupe du Monde NAF 2027 (modifiables ensuite dans l'administration)</dd>
           <ng-container *ngIf="format === 'individual'">

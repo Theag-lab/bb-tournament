@@ -163,10 +163,10 @@
             {{ issue.level === 'error' ? '❌' : '⚠️' }} {{ issue.message }}
           </li>
         </ul>
-        <p class="muted" *ngIf="rc.ruleset?.tier as tier">
-          Or : {{ gold(rc.ruleset!.goldSpent) }} / {{ gold(tier.gold) }} · PSP : {{ rc.ruleset!.sppSpent + rc.ruleset!.starTax }} / {{ tier.spp }}
-          <ng-container *ngIf="rc.analysis?.league"> · Ligue : {{ rc.analysis!.league }}</ng-container>
-        </p>
+        <ul class="roster-check-lines muted" *ngIf="rc.ruleset?.lines?.length">
+          <li *ngFor="let line of rc.ruleset!.lines">{{ line }}</li>
+        </ul>
+        <p class="muted" *ngIf="rc.analysis?.league">Ligue : {{ rc.analysis!.league }}</p>
       </ng-container>
     </div>
 

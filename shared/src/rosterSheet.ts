@@ -53,6 +53,14 @@ export interface RosterSheet {
     bribes: number | null;
     riotousRookies: number | null;
     halflingChef: number | null;
+    weatherMage: number | null;
+    wanderingApothecaries: number | null;
+    mortuaryAssistant: number | null;
+    plagueDoctor: number | null;
+    /** « Dodgy League Rep » on bbtc.pl. */
+    biasedReferee: number | null;
+    prayersToNuffle: number | null;
+    extraTraining: number | null;
   };
   players: RosterSheetPlayer[];
 }
@@ -260,6 +268,22 @@ function parsePlayers(lines: Line[], header: { index: number; columns: HeaderCol
   });
 }
 
+/** No inducement read (base for test sheets). */
+export const EMPTY_INDUCEMENTS: RosterSheet['inducements'] = {
+  mascot: null,
+  kegs: null,
+  bribes: null,
+  riotousRookies: null,
+  halflingChef: null,
+  weatherMage: null,
+  wanderingApothecaries: null,
+  mortuaryAssistant: null,
+  plagueDoctor: null,
+  biasedReferee: null,
+  prayersToNuffle: null,
+  extraTraining: null,
+};
+
 // ---------------------------------------------------------------------------------------------
 // Sideline, inducements, header
 
@@ -434,7 +458,14 @@ export function parseRosterSheet(items: PdfTextItem[]): RosterSheet | null {
       kegs: value(top, ["blitzer's best kegs", 'kegs', 'fûts'], count),
       bribes: value(top, ['bribes', 'pots-de-vin'], count),
       riotousRookies: value(top, ['riotous rookies', 'recrues turbulentes'], count),
-      halflingChef: value(top, ['halfling master chef', 'cuisinier halfling'], count),
+      halflingChef: value(top, ['halfling master chef', 'chef cuistot halfling', 'cuistot halfling', 'cuisinier halfling'], count),
+      weatherMage: value(top, ['weather mage', 'mage météo'], count),
+      wanderingApothecaries: value(top, ['wandering apothecaries', 'wandering apothecary', 'apothicaires ambulants', 'apothicaire ambulant'], count),
+      mortuaryAssistant: value(top, ['mortuary assistant', 'assistant funéraire'], count),
+      plagueDoctor: value(top, ['plague doctor', 'médecin de la peste'], count),
+      biasedReferee: value(top, ['dodgy league rep', 'biased referee', 'arbitre partial'], count),
+      prayersToNuffle: value(top, ['prayers to nuffle', 'prières à nuffle'], count),
+      extraTraining: value(top, ['extra team training', 'entraînement supplémentaire'], count),
     },
     players: parsePlayers(lines, header),
   };

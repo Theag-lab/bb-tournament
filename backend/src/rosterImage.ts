@@ -173,9 +173,23 @@ export function applyAutomaticValidation(t: Tournament, team: Team): void {
   if (!t.rosterRuleset || !t.requireRosterValidation || team.rosterStatus === 'validated') return;
   const check = rosterChecksOf(t).get(team.id);
   const clean =
-    !!check?.sheet && !!check.analysis?.race && !!check.ruleset?.tier && !check.issues.some((i) => i.level === 'error');
+    !!check?.sheet && !!check.analysis?.race && !!check.ruleset?.tierName && !check.issues.some((i) => i.level === 'error');
   team.rosterStatus = clean ? 'validated' : 'created';
   team.rosterValidatedAutomatically = clean;
+}
+
+/**
+ * After a team's roster changed: that team, then its squadmates still waiting ('created') with a
+ * read roster — squad rules (Picbowl's shared gold) may have just become satisfied for them.
+ */
+export function applyAutomaticValidationWithSquad(t: Tournament, team: Team): void {
+  applyAutomaticValidation(t, team);
+  if (t.format !== 'team' || !team.squadId) return;
+  for (const mate of t.teams) {
+    if (mate.id !== team.id && mate.squadId === team.squadId && mate.rosterStatus === 'created' && mate.rosterSheet?.sheet) {
+      applyAutomaticValidation(t, mate);
+    }
+  }
 }
 
 export async function confirmUpload(c: Context) {
@@ -212,7 +226,7 @@ export async function confirmUpload(c: Context) {
       ? { updatedAt, pdf: true, ...(bbtcId ? { bbtcUrl: bbtcTeamUrl(bbtcId) } : {}) }
       : { updatedAt };
     team.rosterSheet = rosterSheet;
-    applyAutomaticValidation(t, team);
+    applyAutomaticValidationWithSquad(t, team);
   });
 
   const tournament = await storage.getTournament(tournamentId);
@@ -238,7 +252,7 @@ export async function rereadRosterSheet(c: Context) {
     const tm = t.teams.find((x) => x.id === teamId);
     if (tm?.rosterImage?.pdf) {
       tm.rosterSheet = rosterSheet;
-      applyAutomaticValidation(t, tm);
+      applyAutomaticValidationWithSquad(t, tm);
     }
   });
   return c.json(toAdminTournamentView(await storage.getTournament(tournamentId)));

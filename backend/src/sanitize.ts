@@ -19,7 +19,7 @@ import {
   resolveSquadScoring,
 } from '@bb-tournament/shared';
 import { analyseRosterSheet } from '@bb-tournament/shared/dist/rosterSheetAnalysis';
-import { checkRosterRuleset, checkSquadRosters, ROSTER_RULESETS } from '@bb-tournament/shared/dist/rosterRulesets';
+import { checkSquadRuleset, checkTeamRoster } from '@bb-tournament/shared/dist/rosterRulesetCheck';
 import { buildBracketView, getKnockoutChampion } from './bracket';
 
 /**
@@ -27,13 +27,13 @@ import { buildBracketView, getKnockoutChampion } from './bracket';
  * rosters, the tournament's ruleset if any, and — with a ruleset, in squad format — the squad rules.
  */
 export function rosterChecksOf(t: Tournament): Map<string, RosterCheckView> {
-  const ruleset = t.rosterRuleset ? ROSTER_RULESETS[t.rosterRuleset] : null;
+  const ruleset = t.rosterRuleset ?? null;
   const checks = new Map<string, RosterCheckView>();
   for (const team of t.teams) {
     const stored = team.rosterImage?.pdf ? team.rosterSheet : null;
     if (!stored) continue;
     const analysis = stored.sheet ? analyseRosterSheet(stored.sheet, team.race) : null;
-    const rulesetCheck = stored.sheet && analysis && ruleset ? checkRosterRuleset(stored.sheet, analysis, ruleset) : null;
+    const rulesetCheck = stored.sheet && analysis && ruleset ? checkTeamRoster(ruleset, stored.sheet, analysis) : null;
     checks.set(team.id, {
       ...stored,
       analysis,
@@ -46,15 +46,21 @@ export function rosterChecksOf(t: Tournament): Map<string, RosterCheckView> {
       const members = t.teams
         .filter((team) => team.squadId === squad.id)
         .map((team) => {
-          const analysis = checks.get(team.id)?.analysis;
+          const check = checks.get(team.id);
           return {
             teamId: team.id,
             label: team.coachName,
-            race: analysis?.race ?? team.race,
-            starPlayers: analysis?.players.flatMap((p) => p.starPlayers) ?? [],
+            race: check?.analysis?.race ?? team.race,
+            starPlayers: check?.analysis?.players.flatMap((p) => p.starPlayers) ?? [],
+            goldSpent: check?.ruleset ? check.ruleset.goldSpent : null,
           };
         });
-      for (const [teamId, issues] of checkSquadRosters(members)) checks.get(teamId)?.issues.push(...issues);
+      for (const [teamId, result] of checkSquadRuleset(ruleset, members)) {
+        const check = checks.get(teamId);
+        if (!check) continue;
+        check.issues.push(...result.issues);
+        check.ruleset?.lines.push(...result.lines);
+      }
     }
   }
   return checks;

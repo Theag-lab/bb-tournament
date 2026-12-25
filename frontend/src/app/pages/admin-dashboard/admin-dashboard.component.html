@@ -161,10 +161,10 @@
           (ngModelChange)="setShowTeamNames($event)"
         />
         <span>
-          Afficher le nom d'équipe sur le tableau des scores public
+          Demander un nom d'équipe et l'afficher sur le tableau des scores public
           <span class="muted">
-            — à désactiver si le nom d'équipe fait juste doublon avec le nom du coach (ex. après un import CSV) ;
-            la race reste toujours affichée.
+            — désactivé : l'inscription ne demande pas de nom d'équipe (le nom du coach est utilisé) et le tableau
+            affiche le coach et sa race.
           </span>
         </span>
       </label>
@@ -290,6 +290,7 @@
             <span class="badge" [ngClass]="'badge-roster-' + team.rosterStatus">{{ rosterStatusLabel(team.rosterStatus) }}</span>
             <span class="muted" *ngIf="team.rosterValidatedAutomatically"> automatiquement</span>
             <a *ngIf="teamRosterPdfUrl(team.id) as pdfUrl" [href]="pdfUrl" target="_blank" rel="noopener" style="margin-left: 0.5rem">📄 PDF</a>
+            <a *ngIf="team.rosterImage?.bbtcUrl as link" [href]="link" target="_blank" rel="noopener noreferrer" style="margin-left: 0.5rem">🔗 bbtc.pl</a>
           </div>
 
           <div class="roster-check" *ngIf="team.rosterImage?.pdf">

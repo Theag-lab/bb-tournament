@@ -5,7 +5,7 @@
  */
 const TARGET_WIDTH_PX = 1600;
 
-export async function renderPdfFirstPage(file: File): Promise<Blob> {
+export async function renderPdfFirstPage(file: Blob): Promise<Blob> {
   const pdfjs = await import('pdfjs-dist');
   // Copied from node_modules by angular.json ("assets").
   pdfjs.GlobalWorkerOptions.workerSrc = '/pdfjs/pdf.worker.min.mjs';

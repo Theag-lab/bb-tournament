@@ -10,6 +10,7 @@ import {
   ROSTER_PDF_MAX_SIZE_BYTES,
   ROSTER_RULESET_LABELS,
   bbtcTeamBuilderUrl,
+  bbtcTeamIdOf,
   type PublicTeam,
   type RosterCheckView,
   type PublicTournament,
@@ -73,6 +74,7 @@ export class TeamDashboardComponent implements OnInit, OnDestroy {
 
   rosterUploadBusy = false;
   rosterUploadError: string | null = null;
+  bbtcLink = '';
 
   rosterStatusBusy = false;
   rosterStatusError: string | null = null;
@@ -136,6 +138,11 @@ export class TeamDashboardComponent implements OnInit, OnDestroy {
 
   get isTeamFormat(): boolean {
     return this.tournament?.format === 'team';
+  }
+
+  /** Individual tournaments ask for a team name only when the scoreboard shows team names. */
+  get asksTeamName(): boolean {
+    return !this.isTeamFormat && !!this.tournament?.showTeamNames;
   }
 
   get isPoolsKnockout(): boolean {
@@ -295,14 +302,14 @@ export class TeamDashboardComponent implements OnInit, OnDestroy {
     const nafNumber = this.editNafNumber.trim();
     const password = this.editPassword.trim();
     if (!coachName || !race || !password) return;
-    if (!this.isTeamFormat && !name) return;
+    if (this.asksTeamName && !name) return;
     this.savingProfile = true;
     this.actionError = null;
     this.nafMismatch = null;
     this.nafNumberUnknown = false;
     try {
       this.tournament = await this.api.updateTeam(this.tournamentId, this.teamId, this.auth, {
-        name: this.isTeamFormat ? undefined : name,
+        name: this.asksTeamName ? name : undefined,
         coachName,
         // Omitted (not just unchanged) once the roster is validated — the backend rejects any
         // race field at all past that point, even if it matches the current value.
@@ -421,27 +428,60 @@ export class TeamDashboardComponent implements OnInit, OnDestroy {
 
     this.rosterUploadBusy = true;
     try {
-      let image: Blob = file;
       if (isPdf) {
-        try {
-          image = await renderPdfFirstPage(file);
-        } catch {
-          this.rosterUploadError = "Ce PDF n'a pas pu être lu. Essayez de l'exporter à nouveau, ou envoyez une capture d'écran.";
-          return;
-        }
-        if (image.size > ROSTER_IMAGE_MAX_SIZE_BYTES) {
-          this.rosterUploadError = 'La première page de ce PDF donne une image trop lourde. Envoyez une capture d\'écran.';
-          return;
-        }
-        await this.uploadRosterFile(file, ROSTER_PDF_CONTENT_TYPE);
+        await this.sendRosterPdf(file);
+      } else {
+        await this.uploadRosterFile(file, file.type);
+        this.tournament = await this.api.confirmRosterImageUpload(this.tournamentId, this.teamId, this.auth, false);
       }
-      await this.uploadRosterFile(image, image.type || file.type);
-      this.tournament = await this.api.confirmRosterImageUpload(this.tournamentId, this.teamId, this.auth, isPdf);
     } catch (err) {
       this.rosterUploadError = extractErrorMessage(err);
     } finally {
       this.rosterUploadBusy = false;
     }
+  }
+
+  /** The coach pastes the link of their saved bbtc.pl team: the server fetches its PDF. */
+  async importBbtcLink(): Promise<void> {
+    const link = this.bbtcLink.trim();
+    if (!link || this.rosterImageLocked) return;
+    this.rosterUploadError = null;
+    if (!bbtcTeamIdOf(link)) {
+      this.rosterUploadError = 'Lien bbtc.pl non reconnu : copiez le lien de votre équipe enregistrée (https://bbtc.pl/team/edit/…).';
+      return;
+    }
+    this.rosterUploadBusy = true;
+    try {
+      const { pdfBase64, bbtcUrl } = await this.api.importBbtcRoster(this.tournamentId, this.teamId, this.auth, link);
+      const bytes = Uint8Array.from(atob(pdfBase64), (ch) => ch.charCodeAt(0));
+      await this.sendRosterPdf(new Blob([bytes], { type: ROSTER_PDF_CONTENT_TYPE }), bbtcUrl);
+      this.bbtcLink = '';
+    } catch (err) {
+      this.rosterUploadError = extractErrorMessage(err);
+    } finally {
+      this.rosterUploadBusy = false;
+    }
+  }
+
+  /**
+   * Renders the PDF's first page (the image shown on the site), uploads both and confirms. A PDF
+   * from a bbtc.pl link is already stored by the server: only the image is uploaded.
+   */
+  private async sendRosterPdf(pdf: Blob, bbtcUrl?: string): Promise<void> {
+    let image: Blob;
+    try {
+      image = await renderPdfFirstPage(pdf);
+    } catch {
+      this.rosterUploadError = "Ce PDF n'a pas pu être lu. Essayez de l'exporter à nouveau, ou envoyez une capture d'écran.";
+      return;
+    }
+    if (image.size > ROSTER_IMAGE_MAX_SIZE_BYTES) {
+      this.rosterUploadError = 'La première page de ce PDF donne une image trop lourde. Envoyez une capture d\'écran.';
+      return;
+    }
+    if (!bbtcUrl) await this.uploadRosterFile(pdf, ROSTER_PDF_CONTENT_TYPE);
+    await this.uploadRosterFile(image, image.type || 'image/png');
+    this.tournament = await this.api.confirmRosterImageUpload(this.tournamentId, this.teamId, this.auth, true, bbtcUrl);
   }
 
   private async uploadRosterFile(file: Blob, contentType: string): Promise<void> {

@@ -22,6 +22,8 @@ import type {
   PublicTournament,
   ResolveTeamResponse,
   ConfirmRosterImageUploadRequest,
+  ImportBbtcRosterRequest,
+  ImportBbtcRosterResponse,
   RosterRulesetId,
   UpdateRosterRulesetRequest,
   RosterImageUploadUrlRequest,
@@ -264,8 +266,20 @@ export class ApiService {
     );
   }
 
-  confirmRosterImageUpload(tournamentId: string, teamId: string, auth: Auth, pdf = false) {
-    const body: ConfirmRosterImageUploadRequest = { pdf };
+  /** Fetches the roster PDF from a bbtc.pl team link (stored server-side, and sent back to render). */
+  importBbtcRoster(tournamentId: string, teamId: string, auth: Auth, url: string) {
+    const body: ImportBbtcRosterRequest = { url };
+    return firstValueFrom(
+      this.http.post<ImportBbtcRosterResponse>(
+        `${API_BASE}/tournaments/${tournamentId}/teams/${teamId}/roster-image/bbtc`,
+        body,
+        { params: authParams(auth) }
+      )
+    );
+  }
+
+  confirmRosterImageUpload(tournamentId: string, teamId: string, auth: Auth, pdf = false, bbtcUrl?: string) {
+    const body: ConfirmRosterImageUploadRequest = bbtcUrl ? { pdf, bbtcUrl } : { pdf };
     return firstValueFrom(
       this.http.post<PublicTournament>(
         `${API_BASE}/tournaments/${tournamentId}/teams/${teamId}/roster-image/confirm`,

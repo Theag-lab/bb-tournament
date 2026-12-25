@@ -13,7 +13,8 @@ import { customTiebreakerCriterion, type IndividualScoringConfig, type SquadStan
 function entry(overrides: Partial<StandingEntry> = {}): StandingEntry {
   return {
     teamId: 't1', points: 9, wins: 3, draws: 0, losses: 0, tdFor: 12, tdAgainst: 2, casFor: 5, casAgainst: 2,
-    aggFor: 1, aggAgainst: 3, gamesPlayed: 3, opponentScore: 3400, customStats: {}, ...overrides,
+    aggFor: 1, aggAgainst: 3, gamesPlayed: 3, opponentScore: 3400, opponentScoreCut1: 3000, opponentScoreCut2: 2500,
+    customStats: {}, ...overrides,
   };
 }
 
@@ -58,7 +59,8 @@ describe('individual tiebreaker columns', () => {
 describe('squad tiebreaker columns', () => {
   const squad: SquadStandingEntry = {
     squadId: 's1', points: 6, wins: 2, draws: 0, losses: 1, tdFor: 20, tdAgainst: 11, casFor: 9, casAgainst: 4,
-    aggFor: 0, aggAgainst: 0, gamesPlayed: 3, memberPoints: 27, opponentScore: 12, individualLosses: 4,
+    aggFor: 0, aggAgainst: 0, gamesPlayed: 3, memberPoints: 27, opponentScore: 12, opponentScoreCut1: 10,
+    opponentScoreCut2: 6, individualLosses: 4,
   };
 
   test('default order shows TD±, Sorties± (random skipped)', () => {

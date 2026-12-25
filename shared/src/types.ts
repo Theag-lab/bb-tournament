@@ -88,7 +88,7 @@ export const ROSTER_RULESET_LABELS: Record<RosterRulesetId, string> = {
 
 /** bbtc.pl's id for each ruleset, for "build your roster" links (?ruleset=…). */
 export const ROSTER_RULESET_BBTC_IDS: Record<RosterRulesetId, string> = {
-  wc2027: 'WC2027_04',
+  wc2027: 'WC2027_05',
 };
 
 /** bbtc.pl team builder for a race (and ruleset), opened in a new tab from the coach's page. */
@@ -96,6 +96,23 @@ export function bbtcTeamBuilderUrl(race: string | null, ruleset: RosterRulesetId
   const slug = race ? BBTC_TEAM_SLUGS[race] : undefined;
   const base = `https://bbtc.pl/team/bb2025${slug ? `/${slug}` : ''}`;
   return ruleset ? `${base}?ruleset=${encodeURIComponent(ROSTER_RULESET_BBTC_IDS[ruleset])}` : base;
+}
+
+/**
+ * The team id of a saved bbtc.pl team link (https://bbtc.pl/team/edit/<32 hex>, or its details /
+ * PDF links), or null. The team page and its PDF (https://bbtc.pl/pdf/team/<id>) are public.
+ */
+export function bbtcTeamIdOf(link: string): string | null {
+  const m = /^\s*(?:https?:\/\/)?(?:www\.)?bbtc\.pl\/(?:team\/(?:edit|details|view)|pdf\/team)\/([0-9a-f]{32})\/?(?:[?#]\S*)?\s*$/i.exec(link);
+  return m ? m[1].toLowerCase() : null;
+}
+
+export function bbtcTeamUrl(teamId: string): string {
+  return `https://bbtc.pl/team/edit/${teamId}`;
+}
+
+export function bbtcTeamPdfUrl(teamId: string): string {
+  return `https://bbtc.pl/pdf/team/${teamId}`;
 }
 
 export interface UpdateRosterRulesetRequest {
@@ -119,6 +136,8 @@ export interface RosterImage {
    * browser at upload, for display.
    */
   pdf?: boolean;
+  /** The PDF was fetched from this bbtc.pl team link (see bbtcTeamUrl) rather than uploaded. */
+  bbtcUrl?: string;
 }
 
 // Only meaningful when the tournament's requireRosterValidation is true; otherwise ignored.
@@ -210,6 +229,8 @@ export interface Pool {
 export type SquadTiebreakerCriterion =
   | 'head_to_head'
   | 'opponent_score'
+  | 'opponent_score_cut1'
+  | 'opponent_score_cut2'
   | 'fewest_individual_losses'
   | 'member_points'
   | 'net_td'
@@ -224,6 +245,8 @@ export type SquadTiebreakerCriterion =
 export const ALL_SQUAD_TIEBREAKER_CRITERIA: SquadTiebreakerCriterion[] = [
   'head_to_head',
   'opponent_score',
+  'opponent_score_cut1',
+  'opponent_score_cut2',
   'fewest_individual_losses',
   'member_points',
   'net_td',
@@ -263,6 +286,20 @@ export const DEFAULT_SQUAD_SCORING: SquadScoringConfig = {
   smallLossOutcomes: [],
   // The order that used to be hardcoded in computeSquadStandings, so existing tournaments keep their ranking.
   tiebreakers: ['net_td', 'net_cas', 'random'],
+};
+
+/**
+ * Squad scoring of a new team tournament: NAF World Cup 2027 (Rules Pack, « Squad Scoring &
+ * Tiebreakers »): 5 / 2 / 0; squad points, then opponent score cut 1, coach points (sum of the
+ * members' individual points), least individual games lost, net touchdowns, net casualties,
+ * random draw. DEFAULT_SQUAD_SCORING stays the fallback of configs stored without tiebreakers.
+ */
+export const NEW_TOURNAMENT_SQUAD_SCORING: SquadScoringConfig = {
+  ...DEFAULT_SQUAD_SCORING,
+  pointsWin: 5,
+  pointsDraw: 2,
+  pointsLoss: 0,
+  tiebreakers: ['opponent_score_cut1', 'member_points', 'fewest_individual_losses', 'net_td', 'net_cas', 'random'],
 };
 
 /** "W-D-L" key of a squad's board record for one round. */
@@ -306,6 +343,8 @@ export type TiebreakerCriterion =
   | 'fewest_td_conceded'
   | 'most_td_scored'
   | 'opponent_score'
+  | 'opponent_score_cut1'
+  | 'opponent_score_cut2'
   | 'net_td'
   | 'net_cas'
   | 'net_agg'
@@ -319,6 +358,8 @@ export const ALL_TIEBREAKER_CRITERIA: TiebreakerCriterion[] = [
   'fewest_td_conceded',
   'most_td_scored',
   'opponent_score',
+  'opponent_score_cut1',
+  'opponent_score_cut2',
   'net_td',
   'net_cas',
   'net_agg',
@@ -630,6 +671,9 @@ export interface StandingEntry {
   gamesPlayed: number;
   /** Sum of opponents' final tournament points (Buchholz-style strength-of-schedule tiebreaker). */
   opponentScore: number;
+  /** Buchholz "cut 1" / "cut 2": opponentScore without the 1 / 2 lowest opponent scores. */
+  opponentScoreCut1: number;
+  opponentScoreCut2: number;
   /** Per custom-stat-category totals (see CustomStatCategoryConfig), keyed by category id. */
   customStats: Record<string, { for: number; against: number }>;
 }
@@ -666,6 +710,9 @@ export interface SquadStandingEntry {
   memberPoints: number;
   /** Sum of the final squad points of every squad faced, once per round met (Buchholz-style). */
   opponentScore: number;
+  /** Buchholz "cut 1" / "cut 2": opponentScore without the 1 / 2 lowest rounds. */
+  opponentScoreCut1: number;
+  opponentScoreCut2: number;
   /** Individual matches (boards) lost by the squad's members, by plain TD comparison. */
   individualLosses: number;
 }
@@ -1010,6 +1057,22 @@ export interface RosterImageUploadUrlResponse {
 export interface ConfirmRosterImageUploadRequest {
   /** True when a PDF was uploaded along with the image (see RosterImage.pdf). */
   pdf?: boolean;
+  /** The PDF came from this bbtc.pl team link (POST …/roster-image/bbtc). */
+  bbtcUrl?: string;
+}
+
+/** POST …/roster-image/bbtc: fetch the coach's roster PDF from a bbtc.pl team link. */
+export interface ImportBbtcRosterRequest {
+  url: string;
+}
+
+/**
+ * The PDF is stored as the team's roster PDF; it comes back so the browser can render its first
+ * page (the image), then confirm the upload with `{ pdf: true, bbtcUrl }`.
+ */
+export interface ImportBbtcRosterResponse {
+  pdfBase64: string;
+  bbtcUrl: string;
 }
 
 export const ROSTER_IMAGE_ALLOWED_CONTENT_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;

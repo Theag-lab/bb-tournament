@@ -44,6 +44,17 @@ export const DEFAULT_INDIVIDUAL_SCORING: IndividualScoringConfig = {
   agg: { basis: 'diff', multiplier: 0 },
 };
 
+/**
+ * Individual scoring of a new tournament: NAF World Cup 2027 (Rules Pack, « Individual Scoring &
+ * Tiebreakers »): 5 / 2 / 0, concession -5; coach points, then least touchdowns conceded, opponent
+ * score cut 2, net touchdowns, net casualties, random draw. DEFAULT_INDIVIDUAL_SCORING stays the
+ * fallback of tournaments stored without a config.
+ */
+export const NEW_TOURNAMENT_INDIVIDUAL_SCORING: IndividualScoringConfig = {
+  ...DEFAULT_INDIVIDUAL_SCORING,
+  tiebreakers: ['fewest_td_conceded', 'opponent_score_cut2', 'net_td', 'net_cas', 'random'],
+};
+
 export interface ComputedScore {
   team1Td: number;
   team2Td: number;
@@ -244,12 +255,25 @@ const TIEBREAKER_COMPARATORS: Record<
   fewest_td_conceded: (a, b) => a.tdAgainst - b.tdAgainst,
   most_td_scored: (a, b) => b.tdFor - a.tdFor,
   opponent_score: (a, b) => b.opponentScore - a.opponentScore,
+  opponent_score_cut1: (a, b) => b.opponentScoreCut1 - a.opponentScoreCut1,
+  opponent_score_cut2: (a, b) => b.opponentScoreCut2 - a.opponentScoreCut2,
   net_td: (a, b) => b.tdFor - b.tdAgainst - (a.tdFor - a.tdAgainst),
   net_cas: (a, b) => b.casFor - b.casAgainst - (a.casFor - a.casAgainst),
   net_agg: (a, b) => b.aggFor - b.aggAgainst - (a.aggFor - a.aggAgainst),
   most_cas_caused: (a, b) => b.casFor - a.casFor,
   random: (a, b) => stableRandomKey(a.teamId) - stableRandomKey(b.teamId),
 };
+
+/**
+ * Buchholz "cut N": the sum of the opponent scores without the N lowest (the weakest opponents
+ * faced), so one or two easy draws don't drag a schedule down. With N or fewer scores, 0.
+ */
+export function buchholzCut(scores: number[], cut: number): number {
+  return [...scores]
+    .sort((x, y) => x - y)
+    .slice(cut)
+    .reduce((sum, s) => sum + s, 0);
+}
 
 /** Net-diff comparator for a `custom:${categoryId}` tiebreaker — same convention as net_td/net_cas/net_agg. */
 function compareCustomStat(categoryId: string, a: StandingEntry, b: StandingEntry): number {
@@ -323,6 +347,8 @@ export function computeStandings(
       aggAgainst: 0,
       gamesPlayed: 0,
       opponentScore: 0,
+      opponentScoreCut1: 0,
+      opponentScoreCut2: 0,
       customStats: {},
     });
   }
@@ -378,6 +404,7 @@ export function computeStandings(
 
   // Opponent score (Buchholz) needs every team's FINAL points, so it's a second pass over the
   // now-fully-accumulated standings rather than something foldable into the loop above.
+  const faced = new Map<string, number[]>(); // teamId -> each opponent's final points, per match
   for (const challenge of challenges) {
     if (challenge.status !== 'completed' || !challenge.result) continue;
     const s1 = byTeam.get(challenge.team1Id);
@@ -385,6 +412,13 @@ export function computeStandings(
     if (!s1 || !s2) continue;
     s1.opponentScore += s2.points;
     s2.opponentScore += s1.points;
+    faced.set(s1.teamId, [...(faced.get(s1.teamId) ?? []), s2.points]);
+    faced.set(s2.teamId, [...(faced.get(s2.teamId) ?? []), s1.points]);
+  }
+  for (const entry of byTeam.values()) {
+    const scores = faced.get(entry.teamId) ?? [];
+    entry.opponentScoreCut1 = buchholzCut(scores, 1);
+    entry.opponentScoreCut2 = buchholzCut(scores, 2);
   }
 
   const criteria = config.mode === 'points_tiebreaker' ? config.tiebreakers : [];
@@ -505,6 +539,8 @@ export function computeSquadStandings(
       gamesPlayed: 0,
       memberPoints: 0,
       opponentScore: 0,
+      opponentScoreCut1: 0,
+      opponentScoreCut2: 0,
       individualLosses: 0,
     });
   }
@@ -612,11 +648,18 @@ export function computeSquadStandings(
 
   // Strength of schedule, from final squad points: needs every round tallied first. A triangle
   // round counts the average of its two opponents, so it weighs like any other round.
+  const roundScores = new Map<string, number[]>(); // squadId -> opponent score of each round
   for (const { squadId, opponents } of roundRecords.values()) {
     const entry = byId.get(squadId)!;
     let sum = 0;
     for (const opponentId of opponents) sum += byId.get(opponentId)?.points ?? 0;
     entry.opponentScore += sum / opponents.size;
+    roundScores.set(squadId, [...(roundScores.get(squadId) ?? []), sum / opponents.size]);
+  }
+  for (const entry of byId.values()) {
+    const scores = roundScores.get(entry.squadId) ?? [];
+    entry.opponentScoreCut1 = buchholzCut(scores, 1);
+    entry.opponentScoreCut2 = buchholzCut(scores, 2);
   }
 
   const criteria = scoring.tiebreakers;
@@ -655,6 +698,8 @@ const SQUAD_TIEBREAKER_COMPARATORS: Record<
 > = {
   member_points: (a, b) => b.memberPoints - a.memberPoints,
   opponent_score: (a, b) => b.opponentScore - a.opponentScore,
+  opponent_score_cut1: (a, b) => b.opponentScoreCut1 - a.opponentScoreCut1,
+  opponent_score_cut2: (a, b) => b.opponentScoreCut2 - a.opponentScoreCut2,
   fewest_individual_losses: (a, b) => a.individualLosses - b.individualLosses,
   net_td: (a, b) => b.tdFor - b.tdAgainst - (a.tdFor - a.tdAgainst),
   net_cas: (a, b) => b.casFor - b.casAgainst - (a.casFor - a.casAgainst),

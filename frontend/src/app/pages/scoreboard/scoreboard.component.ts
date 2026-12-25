@@ -592,6 +592,11 @@ export class ScoreboardComponent implements OnInit, OnDestroy {
     return this.tournament?.format === 'team';
   }
 
+  /** Individual tournaments ask for a team name only when the scoreboard shows team names. */
+  get asksTeamName(): boolean {
+    return !this.isTeamFormat && !!this.tournament?.showTeamNames;
+  }
+
   squadMemberCount(squadId: string): number {
     return this.derived.squadMemberCounts.get(squadId) ?? 0;
   }
@@ -609,7 +614,7 @@ export class ScoreboardComponent implements OnInit, OnDestroy {
 
   get canSubmitJoin(): boolean {
     if (!this.joinCoachName.trim() || !this.joinRace.trim() || !this.joinPassword.trim()) return false;
-    if (!this.isTeamFormat) return !!this.joinName.trim();
+    if (!this.isTeamFormat) return !this.asksTeamName || !!this.joinName.trim();
     return this.joinSquadChoice === 'existing' ? !!this.joinSquadId : !!this.joinNewSquadName.trim();
   }
 
@@ -626,7 +631,7 @@ export class ScoreboardComponent implements OnInit, OnDestroy {
     this.joinNafNumberUnknown = false;
     try {
       const res = await this.api.createTeam(this.tournamentId, {
-        name: this.isTeamFormat ? undefined : name,
+        name: this.asksTeamName ? name : undefined,
         coachName,
         race,
         password,

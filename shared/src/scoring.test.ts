@@ -8,6 +8,7 @@ import {
   headToHeadWinner,
   recomputeMatchPoints,
   DEFAULT_INDIVIDUAL_SCORING,
+  buchholzCut,
 } from './scoring';
 import {
   customTiebreakerCriterion,
@@ -241,6 +242,32 @@ describe('computeStandings', () => {
     const t1 = standings.find((s) => s.teamId === 't1')!;
     // t1's only opponent (t2) ends with 0 (from round 1) + 2 (from round 2) = 2 points.
     assert.equal(t1.opponentScore, 2);
+  });
+
+  test('Buchholz cut 1 / cut 2 drop the weakest opponents', () => {
+    const cfg = config();
+    // t1 meets t2, t3 and t4; their final points differ, so the cuts drop the lowest first.
+    const challenges: Challenge[] = [
+      completedChallenge('t1', 't2', 1, matchResult({ team1Td: 2, team2Td: 0, team1Points: 5, team2Points: 0 })),
+      completedChallenge('t1', 't3', 2, matchResult({ team1Td: 1, team2Td: 1, team1Points: 2, team2Points: 2 })),
+      completedChallenge('t1', 't4', 3, matchResult({ team1Td: 0, team2Td: 1, team1Points: 0, team2Points: 5 })),
+      completedChallenge('t2', 't3', 4, matchResult({ team1Td: 1, team2Td: 0, team1Points: 5, team2Points: 0 })),
+    ];
+    const standings = computeStandings(teams, challenges, cfg);
+    const of = (id: string) => standings.find((s) => s.teamId === id)!;
+    // Final points: t2 5, t3 2, t4 5 -> t1's opponents [5, 2, 5].
+    assert.equal(of('t1').opponentScore, 12);
+    assert.equal(of('t1').opponentScoreCut1, 10);
+    assert.equal(of('t1').opponentScoreCut2, 5);
+    // t4 played once: cutting removes everything.
+    assert.equal(of('t4').opponentScoreCut1, 0);
+  });
+
+  test('buchholzCut', () => {
+    assert.equal(buchholzCut([5, 2, 5, 9], 1), 19);
+    assert.equal(buchholzCut([5, 2, 5, 9], 2), 14);
+    assert.equal(buchholzCut([3], 2), 0);
+    assert.equal(buchholzCut([], 1), 0);
   });
 
   for (const [criterion, setup, expectedFirst] of [
@@ -794,6 +821,14 @@ describe('computeSquadStandings — squad opponent score', () => {
     assert.equal(byId('B').opponentScore, byId('D').points + byId('A').points);
   });
 
+  test('cut 1 / cut 2 drop the weakest rounds', () => {
+    const standings = computeSquadStandings(squads, teams, challenges, DEFAULT_SQUAD_SCORING);
+    const byId = (id: string) => standings.find((s) => s.squadId === id)!;
+    const a = [byId('C').points, byId('B').points];
+    assert.equal(byId('A').opponentScoreCut1, Math.max(...a));
+    assert.equal(byId('A').opponentScoreCut2, 0);
+  });
+
   test('opponent_score ranks the squad with the tougher schedule first', () => {
     const standings = computeSquadStandings(squads, teams, challenges, {
       ...DEFAULT_SQUAD_SCORING,
@@ -932,4 +967,22 @@ describe('most_cas_caused tiebreaker', () => {
     const level = [completedChallenge('s', 'l', 1, matchResult({ team1Td: 0, team2Td: 0, team1Points: 2, team2Points: 2 }))];
     assert.equal(computeStandings(skinks, level, config({ tiebreakers: ['roster_tier'] }))[0].teamId, 's');
   });
+});
+
+test('new tournaments get the NAF World Cup 2027 scoring and tiebreakers', async () => {
+  const { NEW_TOURNAMENT_INDIVIDUAL_SCORING: ind, NEW_TOURNAMENT_SQUAD_SCORING: squad } = await import('./index');
+  assert.deepEqual(
+    [ind.mode, ind.pointsWin, ind.pointsDraw, ind.pointsLoss, ind.pointsConcessionPenalty],
+    ['points_tiebreaker', 5, 2, 0, -5]
+  );
+  assert.deepEqual(ind.tiebreakers, ['fewest_td_conceded', 'opponent_score_cut2', 'net_td', 'net_cas', 'random']);
+  assert.deepEqual([squad.pointsWin, squad.pointsDraw, squad.pointsLoss, squad.bonusTiers], [5, 2, 0, false]);
+  assert.deepEqual(squad.tiebreakers, [
+    'opponent_score_cut1',
+    'member_points',
+    'fewest_individual_losses',
+    'net_td',
+    'net_cas',
+    'random',
+  ]);
 });

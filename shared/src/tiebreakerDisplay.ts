@@ -34,6 +34,8 @@ const INDIVIDUAL_NAMES: Record<Exclude<TiebreakerCriterion, `custom:${string}`>,
   fewest_td_conceded: ['TD enc.', 'TD encaissés (moins = mieux)'],
   most_td_scored: ['TD', 'TD marqués'],
   opponent_score: ['Buchholz', 'Points adverses (Buchholz)'],
+  opponent_score_cut1: ['Buch. C1', 'Points adverses (Buchholz) cut 1'],
+  opponent_score_cut2: ['Buch. C2', 'Points adverses (Buchholz) cut 2'],
   net_td: ['TD±', 'Différentiel de TD'],
   net_cas: ['Sorties±', 'Différentiel de sorties'],
   net_agg: ['Agr.±', "Différentiel d'agressions"],
@@ -45,6 +47,8 @@ const INDIVIDUAL_NAMES: Record<Exclude<TiebreakerCriterion, `custom:${string}`>,
 const SQUAD_NAMES: Record<SquadTiebreakerCriterion, [string, string]> = {
   head_to_head: ['', 'Confrontation directe'],
   opponent_score: ['Buchholz', 'Points adverses (Buchholz)'],
+  opponent_score_cut1: ['Buch. C1', 'Points adverses (Buchholz) cut 1'],
+  opponent_score_cut2: ['Buch. C2', 'Points adverses (Buchholz) cut 2'],
   fewest_individual_losses: ['Déf. ind.', 'Défaites individuelles (moins = mieux)'],
   member_points: ['Pts coachs', 'Somme des points des coachs'],
   net_td: ['TD±', 'Différentiel de TD'],
@@ -99,6 +103,10 @@ export function individualTiebreakerValue(
       return s.tdFor;
     case 'opponent_score':
       return s.opponentScore;
+    case 'opponent_score_cut1':
+      return s.opponentScoreCut1;
+    case 'opponent_score_cut2':
+      return s.opponentScoreCut2;
     case 'net_td':
       return s.tdFor - s.tdAgainst;
     case 'net_cas':
@@ -136,6 +144,10 @@ export function squadTiebreakerValue(
   switch (criterion) {
     case 'opponent_score':
       return s.opponentScore;
+    case 'opponent_score_cut1':
+      return s.opponentScoreCut1;
+    case 'opponent_score_cut2':
+      return s.opponentScoreCut2;
     case 'fewest_individual_losses':
       return s.individualLosses;
     case 'member_points':

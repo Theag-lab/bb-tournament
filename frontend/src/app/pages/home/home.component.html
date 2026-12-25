@@ -209,13 +209,6 @@
         <div class="field">
           <label>Format du tournoi</label>
           <label class="checkbox-field">
-            <input type="radio" name="mode" value="ladder" [(ngModel)]="mode" />
-            <span>
-              <strong>Défi libre (ladder)</strong>
-              <span class="muted"> — chaque coach inscrit son équipe puis défie qui il veut, à tout moment.</span>
-            </span>
-          </label>
-          <label class="checkbox-field">
             <input type="radio" name="mode" value="swiss" [(ngModel)]="mode" />
             <span>
               <strong>Rondes suisses</strong>
@@ -233,6 +226,13 @@
                 — les équipes sont réparties en poules qui jouent des rondes suisses entre elles ; les mieux
                 classées de chaque poule se qualifient ensuite pour un tableau à élimination directe.
               </span>
+            </span>
+          </label>
+          <label class="checkbox-field">
+            <input type="radio" name="mode" value="ladder" [(ngModel)]="mode" />
+            <span>
+              <strong>Défi libre (ladder)</strong>
+              <span class="muted"> — chaque coach inscrit son équipe puis défie qui il veut, à tout moment.</span>
             </span>
           </label>
         </div>
@@ -387,6 +387,12 @@
           <dd>{{ requireRosterValidation ? 'Activée' : 'Désactivée' }}</dd>
           <dt>Vérification automatique</dt>
           <dd>{{ rosterRuleset ? rosterRulesetLabel(rosterRuleset) + ' (roster en PDF)' : 'Aucune' }}</dd>
+          <dt>Barème et départages</dt>
+          <dd>Coupe du Monde NAF 2027 (modifiables ensuite dans l'administration)</dd>
+          <ng-container *ngIf="format === 'individual'">
+            <dt>Nom d'équipe</dt>
+            <dd>Non demandé (activable dans l'administration)</dd>
+          </ng-container>
           <dt>Double validation de feuille de match</dt>
           <dd>{{ requireResultConfirmation ? 'Activée' : 'Désactivée' }}</dd>
           <dt>Liste publique des tournois</dt>

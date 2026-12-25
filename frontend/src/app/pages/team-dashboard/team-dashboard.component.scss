@@ -46,3 +46,54 @@
 .roster-check-ko {
   color: var(--danger-text);
 }
+
+.roster-send {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.9rem 1rem;
+  margin-bottom: 0.9rem;
+}
+
+.roster-send-title {
+  font-weight: 600;
+  margin: 0 0 0.6rem;
+}
+
+.roster-send-option {
+  label {
+    display: block;
+  }
+
+  p {
+    margin: 0.2rem 0 0.5rem;
+  }
+}
+
+// Dashed line with « ou » in the middle, between the two ways to send the roster.
+.roster-send-or {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0.9rem 0;
+  text-transform: uppercase;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-muted);
+
+  &::before,
+  &::after {
+    content: '';
+    flex: 1;
+    border-top: 2px dashed var(--border);
+  }
+}
+
+.bbtc-link-row {
+  display: flex;
+  gap: 0.5rem;
+
+  input {
+    flex: 1;
+    min-width: 0;
+  }
+}

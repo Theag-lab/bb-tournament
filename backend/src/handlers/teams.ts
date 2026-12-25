@@ -140,7 +140,8 @@ export async function createTeam(c: Context) {
     if (t.mode !== 'ladder' && t.rounds.length > 0) {
       throw forbidden('Registration is closed once the tournament rounds have started', 'registration_closed');
     }
-    if (!rawName && t.format !== 'team') throw badRequest('Team name is required');
+    // Team names are only asked when the scoreboard shows them; otherwise the coach name is used.
+    if (!rawName && t.format !== 'team' && t.showTeamNames) throw badRequest('Team name is required');
     const name = rawName ?? generateDefaultTeamName(t.teams, coachName);
     if (t.teams.some((team) => team.name.toLowerCase() === name.toLowerCase())) {
       throw conflict(`A team named "${name}" already exists in this tournament`, 'team_name_taken');

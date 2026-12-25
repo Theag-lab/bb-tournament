@@ -61,6 +61,7 @@ app.patch('/tournaments/:tournamentId/teams/:teamId', teams.updateTeam);
 app.delete('/tournaments/:tournamentId/teams/:teamId', teams.deleteTeam);
 app.post('/tournaments/:tournamentId/teams/:teamId/roster-image/upload-url', rosterImage.getUploadUrl);
 app.post('/tournaments/:tournamentId/teams/:teamId/roster-image/confirm', rosterImage.confirmUpload);
+app.post('/tournaments/:tournamentId/teams/:teamId/roster-image/bbtc', rosterImage.importBbtcRoster);
 app.post('/tournaments/:tournamentId/teams/:teamId/roster-sheet/read', rosterImage.rereadRosterSheet);
 app.patch('/tournaments/:tournamentId/teams/:teamId/roster-status', teams.updateRosterStatus);
 

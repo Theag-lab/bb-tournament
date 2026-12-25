@@ -91,6 +91,8 @@ export const TIEBREAKER_LABELS: Record<Exclude<TiebreakerCriterion, `custom:${st
   fewest_td_conceded: 'TD encaissés (moins = mieux)',
   most_td_scored: 'TD marqués (plus = mieux)',
   opponent_score: "Points adverses (Buchholz)",
+  opponent_score_cut1: 'Points adverses (Buchholz) cut 1 — sans le plus faible',
+  opponent_score_cut2: 'Points adverses (Buchholz) cut 2 — sans les deux plus faibles',
   net_td: 'Différentiel de TD',
   net_cas: 'Différentiel de sorties',
   net_agg: "Différentiel d'agressions",
@@ -102,6 +104,8 @@ export const TIEBREAKER_LABELS: Record<Exclude<TiebreakerCriterion, `custom:${st
 export const SQUAD_TIEBREAKER_LABELS: Record<SquadTiebreakerCriterion, string> = {
   head_to_head: 'Confrontation directe',
   opponent_score: 'Points adverses (Buchholz)',
+  opponent_score_cut1: 'Points adverses (Buchholz) cut 1 — sans la ronde la plus faible',
+  opponent_score_cut2: 'Points adverses (Buchholz) cut 2 — sans les deux rondes les plus faibles',
   fewest_individual_losses: 'Moins de défaites individuelles',
   member_points: 'Somme des points des coachs',
   net_td: 'Différentiel de TD',

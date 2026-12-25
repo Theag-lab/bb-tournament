@@ -143,7 +143,7 @@ export class HomeComponent implements OnInit, OnDestroy {
   id = '';
   private idManuallyEdited = false;
   format: TournamentFormat = 'individual';
-  mode: TournamentMode = 'ladder';
+  mode: TournamentMode = 'swiss';
   roundCount = 3;
   squadSize = 4;
   poolSize = 4;

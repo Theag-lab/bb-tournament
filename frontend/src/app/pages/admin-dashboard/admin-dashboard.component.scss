@@ -340,3 +340,47 @@
     margin: 0 0 0.4rem;
   }
 }
+
+.squad-preview {
+  margin-bottom: 0.9rem;
+
+  h3 {
+    margin: 0 0 0.4rem;
+  }
+}
+
+.squad-preview-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 0.6rem;
+}
+
+.squad-preview-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.6rem 0.8rem;
+}
+
+.squad-preview-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.6rem;
+  margin-bottom: 0.4rem;
+}
+
+.squad-preview-sides {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 0.6rem;
+
+  ul {
+    margin: 0;
+    padding-left: 1.1rem;
+  }
+}
+
+.squad-preview-name {
+  font-weight: 600;
+  margin-bottom: 0.2rem;
+}

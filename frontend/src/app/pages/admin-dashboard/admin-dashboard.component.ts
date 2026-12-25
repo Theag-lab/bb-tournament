@@ -51,6 +51,7 @@ import {
   type RosterSheetAnalysis,
   draftConfrontationOf,
   type DraftConfrontation,
+  draftPendingCoaches,
 } from '@bb-tournament/shared';
 import { CurrentTournamentService } from '../../core/current-tournament.service';
 import { ApiService } from '../../core/api.service';
@@ -820,6 +821,9 @@ export class AdminDashboardComponent implements OnInit, OnDestroy {
   /** Squads facing `squadId` in this round (normally exactly one). */
   private roundOpponentSquads(roundNumber: number, squadId: string | null): Set<string> {
     const opponents = new Set<string>();
+    // Draft round: the confrontations are stored, matches may not exist yet.
+    const group = this.roundSquadGroups(roundNumber).find((g) => g.includes(squadId ?? ''));
+    if (group) return new Set(group.filter((id) => id !== squadId));
     for (const c of this.roundMatches(roundNumber)) {
       const [x, y] = [this.teamSquadId(c.team1Id), this.teamSquadId(c.team2Id)];
       if (x === squadId && y) opponents.add(y);
@@ -964,6 +968,61 @@ export class AdminDashboardComponent implements OnInit, OnDestroy {
     return third ? ` — triangle avec ${this.squadName(third)}` : '';
   }
 
+  // Getters below build new objects on every check: without trackBy, ngFor would recreate the
+  // rows (and their ngModel selects) each time, which loops change detection forever.
+  trackByConfrontation = (_: number, g: { squadId: string }) => g.squadId;
+  trackByLabel = (_: number, c: { label: string }) => c.label;
+  trackByTeamIdField = (_: number, c: { teamId: string }) => c.teamId;
+
+  /** Draft round ('swiss_draft'): its squad confrontations as decided at generation (else none). */
+  roundSquadGroups(roundNumber: number): string[][] {
+    return this.tournament?.rounds.find((r) => r.number === roundNumber)?.squadGroups ?? [];
+  }
+
+  /**
+   * Draft round: the squad pair keys in the order decided at generation (a triangle's as its
+   * matches have them), so a table keeps its number while coaches choose — same as the scoreboard.
+   */
+  private teamRoundKeyOrder(roundNumber: number, matches: PublicTournament['challenges']): string[] {
+    const matchKeys = matches.map((c) => this.squadPairKey(c));
+    return this.roundSquadGroups(roundNumber).flatMap((g) =>
+      g.length === 2 ? [[...g].sort().join('|')] : [...new Set(matchKeys.filter((k) => k.split('|').every((id) => g.includes(id))))]
+    );
+  }
+
+  /**
+   * Draft round: every squad confrontation with each side's coaches playing the round and their
+   * opponent so far — a preview even before any coach has chosen.
+   */
+  squadConfrontations(roundNumber: number): {
+    label: string;
+    sides: { squadId: string; coaches: { teamId: string; opponentId: string | null }[] }[];
+    pending: number;
+  }[] {
+    const t = this.tournament;
+    if (!t) return [];
+    const matches = this.roundMatches(roundNumber);
+    const keys = this.teamRoundKeyOrder(roundNumber, matches);
+    const opponentOf = (teamId: string) => {
+      const c = matches.find((m) => m.team1Id === teamId || m.team2Id === teamId);
+      return c ? (c.team1Id === teamId ? c.team2Id : c.team1Id) : null;
+    };
+    const pending = new Set(draftPendingCoaches(t, roundNumber));
+    return this.roundSquadGroups(roundNumber).map((g) => {
+      const tables = g.length === 2 ? [keys.indexOf([...g].sort().join('|')) + 1] : keys.flatMap((k, i) => (k.split('|').every((id) => g.includes(id)) ? [i + 1] : []));
+      const sides = g.map((squadId) => ({
+        squadId,
+        coaches: [...activeSquadMembers(t.teams, t.replacements, squadId, roundNumber)].map((teamId) => ({ teamId, opponentId: opponentOf(teamId) })),
+      }));
+      const names = g.map((id) => this.squadName(id));
+      return {
+        label: `${tables.length > 1 ? 'Tables ' + tables.join(', ') : 'Table ' + tables[0]} : ${g.length === 3 ? 'triangle ' + names.join(', ') : names.join(' vs ')}`,
+        sides,
+        pending: sides.flatMap((s) => s.coaches).filter((c) => pending.has(c.teamId)).length,
+      };
+    });
+  }
+
   roundMatchGroups(roundNumber: number): RoundMatchRow[] {
     const matches = this.roundMatches(roundNumber);
     if (this.isPoolsKnockout && this.tournament?.poolRoundCount !== null && roundNumber <= (this.tournament?.poolRoundCount ?? 0)) {
@@ -985,6 +1044,7 @@ export class AdminDashboardComponent implements OnInit, OnDestroy {
     }
 
     const groupsByKey = new Map<string, PublicTournament['challenges']>();
+    for (const key of this.teamRoundKeyOrder(roundNumber, matches)) groupsByKey.set(key, []);
     for (const challenge of matches) {
       const key = this.squadPairKey(challenge);
       if (!groupsByKey.has(key)) groupsByKey.set(key, []);
@@ -997,6 +1057,7 @@ export class AdminDashboardComponent implements OnInit, OnDestroy {
     Array.from(groupsByKey.keys()).forEach((key, groupIndex) => {
       const [squadX, squadY] = key.split('|');
       const group = groupsByKey.get(key)!;
+      if (group.length === 0) return; // draft confrontation with no choice made yet (see squadConfrontations)
       const anchorSquad = this.teamSquadId(group[0].team1Id) === squadY ? squadY : squadX;
       group.forEach((challenge, i) => {
         const team1IsAnchor = this.teamSquadId(challenge.team1Id) === anchorSquad;

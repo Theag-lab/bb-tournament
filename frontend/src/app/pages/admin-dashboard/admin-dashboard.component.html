@@ -421,9 +421,37 @@
 
         </ng-container>
 
+        <div class="squad-preview" *ngIf="roundSquadGroups(r.number).length">
+          <h3>Affrontements des équipes</h3>
+          <p class="muted" *ngIf="r.status === 'draft'">
+            Ronde avec draft : les coachs choisiront leur adversaire une fois la ronde lancée (un triangle est apparié
+            automatiquement).
+          </p>
+          <div class="squad-preview-grid">
+            <div class="squad-preview-card" *ngFor="let conf of squadConfrontations(r.number); trackBy: trackByLabel">
+              <div class="squad-preview-head">
+                <strong>{{ conf.label }}</strong>
+                <span class="badge" *ngIf="r.status === 'launched' && conf.pending > 0">draft : {{ conf.pending }} sans adversaire</span>
+                <span class="badge badge-completed" *ngIf="r.status === 'launched' && conf.pending === 0">draft terminé</span>
+              </div>
+              <div class="squad-preview-sides">
+                <div *ngFor="let side of conf.sides; trackBy: trackByConfrontation">
+                  <div class="squad-preview-name">{{ squadName(side.squadId) }}</div>
+                  <ul>
+                    <li *ngFor="let c of side.coaches; trackBy: trackByTeamIdField">
+                      {{ teamCoach(c.teamId) }} <span class="muted">({{ teamRace(c.teamId) }})</span>
+                      <span class="muted" *ngIf="c.opponentId"> → {{ teamCoach(c.opponentId) }}</span>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
         <div class="draft-admin" *ngIf="r.status === 'launched' && draftPendingGroups(r.number).length">
           <h3>🎯 Draft en cours</h3>
-          <div class="draft-admin-group" *ngFor="let g of draftPendingGroups(r.number)">
+          <div class="draft-admin-group" *ngFor="let g of draftPendingGroups(r.number); trackBy: trackByConfrontation">
             <p>
               <strong>{{ squadName(g.squadId) }} vs {{ squadName(g.opponentSquadId) }}</strong> — sans adversaire :
               {{ coachNames(g.unpaired) }} / {{ coachNames(g.opponentUnpaired) }}
@@ -511,7 +539,7 @@
         </div>
         </ng-container>
 
-        <p class="muted" *ngIf="roundMatches(r.number).length === 0">Aucun match dans cette ronde.</p>
+        <p class="muted" *ngIf="roundMatches(r.number).length === 0 && roundSquadGroups(r.number).length === 0">Aucun match dans cette ronde.</p>
       </ng-container>
 
       <p class="muted" *ngIf="t.rounds.length === 0">Aucune ronde générée pour le moment.</p>

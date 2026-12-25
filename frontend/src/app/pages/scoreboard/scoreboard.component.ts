@@ -601,6 +601,8 @@ export class ScoreboardComponent implements OnInit, OnDestroy {
     );
   }
 
+  trackByTable = (_: number, p: { table: number }) => p.table;
+
   /** Draft round: the confrontations where coaches still have to choose their opponent. */
   draftPendingTables(roundNumber: number): { table: number; label: string; pending: number }[] {
     const t = this.tournament;

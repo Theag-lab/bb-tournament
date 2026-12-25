@@ -129,7 +129,7 @@
         </button>
       </div>
       <ul class="draft-pending" *ngIf="draftPendingTables(r.number) as pendingTables" [hidden]="pendingTables.length === 0">
-        <li *ngFor="let p of pendingTables">
+        <li *ngFor="let p of pendingTables; trackBy: trackByTable">
           🎯 Table {{ p.table }} : {{ p.label }} — draft en cours, {{ p.pending }} coach(s) sans adversaire.
         </li>
       </ul>

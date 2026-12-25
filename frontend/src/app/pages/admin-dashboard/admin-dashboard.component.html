@@ -246,124 +246,6 @@
         {{ savingDescription ? 'Enregistrement…' : 'Enregistrer la description' }}
       </button>
     </section>
-
-    <section class="card" *ngIf="t.requireRosterValidation">
-      <h2>Validation des rosters</h2>
-      <p class="muted">
-        La vérification des rosters est activée pour ce tournoi : chaque coach doit soumettre son roster (PDF ou
-        capture d'écran) avant validation. Une fois validé, le roster ne peut plus être modifié par le coach.
-      </p>
-      <div class="field">
-        <label for="roster-ruleset">Règles de la vérification automatique (rosters envoyés en PDF)</label>
-        <select
-          id="roster-ruleset"
-          [ngModel]="t.rosterRuleset ?? ''"
-          (ngModelChange)="setRosterRuleset($event)"
-          [disabled]="rosterRulesetBusy"
-        >
-          <option value="">Rosters BB2025 seulement (postes, compétences, limites)</option>
-          <option *ngFor="let r of rosterRulesetOptions" [value]="r[0]">{{ r[1] }}</option>
-        </select>
-        <p class="muted" *ngIf="t.format === 'team' && t.squadSize !== 2">Picbowl 4 n'est possible qu'en équipes de 2 coachs.</p>
-        <p class="muted" *ngIf="t.rosterRuleset">
-          Les coachs doivent envoyer un PDF ; un roster sans erreur est validé automatiquement à l'envoi. Vous pouvez
-          toujours valider ou renvoyer un roster à la main.
-        </p>
-      </div>
-
-      <div class="roster-review" *ngFor="let team of t.teams; trackBy: trackById">
-        <button
-          type="button"
-          class="roster-thumb-btn"
-          *ngIf="teamRosterImageUrl(team.id) as imgUrl"
-          (click)="openImageLightbox(imgUrl)"
-          title="Cliquer pour agrandir"
-        >
-          <img [src]="imgUrl" alt="Roster de {{ teamName(team.id) }}" class="roster-review-thumb" />
-        </button>
-        <div class="roster-review-thumb muted" *ngIf="!teamRosterImageUrl(team.id)" style="display: flex; align-items: center; justify-content: center; text-align: center; font-size: 0.75rem;">
-          Aucune image
-        </div>
-        <div class="roster-review-info">
-          <ng-container *ngIf="t.format !== 'team'"><strong>{{ team.name }}</strong> — {{ team.coachName }}</ng-container>
-          <ng-container *ngIf="t.format === 'team'"><strong>{{ team.coachName }}</strong> — {{ team.race }}</ng-container>
-          <div>
-            <span class="badge" [ngClass]="'badge-roster-' + team.rosterStatus">{{ rosterStatusLabel(team.rosterStatus) }}</span>
-            <span class="muted" *ngIf="team.rosterValidatedAutomatically"> automatiquement</span>
-            <a *ngIf="teamRosterPdfUrl(team.id) as pdfUrl" [href]="pdfUrl" target="_blank" rel="noopener" style="margin-left: 0.5rem">📄 PDF</a>
-            <a *ngIf="team.rosterImage?.bbtcUrl as link" [href]="link" target="_blank" rel="noopener noreferrer" style="margin-left: 0.5rem">🔗 bbtc.pl</a>
-          </div>
-
-          <div class="roster-check" *ngIf="team.rosterImage?.pdf">
-            <ng-container *ngIf="team.rosterCheck as rc; else notRead">
-              <p class="roster-check-error" *ngIf="rc.error">⚠️ {{ rc.error }}</p>
-              <ng-container *ngIf="rc.analysis as a">
-                <p class="roster-check-summary">
-                  <strong>Vérification automatique</strong> — {{ a.race ?? 'race inconnue' }}{{ a.raceGuessed && a.race ? ' (devinée)' : '' }},
-                  {{ a.players.length }} joueurs :
-                  <span *ngIf="rc.issues.length === 0" class="roster-check-ok">✅ aucun problème détecté</span>
-                  <span *ngIf="rosterIssueCount(rc, 'error') > 0" class="roster-check-ko">❌ {{ rosterIssueCount(rc, 'error') }} erreur(s)</span>
-                  <span *ngIf="rosterIssueCount(rc, 'warning') > 0"> ⚠️ {{ rosterIssueCount(rc, 'warning') }} point(s) à vérifier</span>
-                </p>
-                <p class="muted" *ngIf="a.league || rc.ruleset">
-                  <ng-container *ngIf="a.league">Ligue : {{ a.league }}{{ a.leagueFromSheet ? '' : ' (déduite)' }}</ng-container>
-                  <ng-container *ngIf="rc.ruleset?.starPlayers?.length"> · Star Players : {{ rc.ruleset!.starPlayers.join(', ') }}</ng-container>
-                </p>
-                <ul class="roster-check-lines muted" *ngIf="rc.ruleset?.lines?.length">
-                  <li *ngFor="let line of rc.ruleset!.lines">{{ line }}</li>
-                </ul>
-                <ul class="roster-check-issues" *ngIf="rc.issues.length > 0">
-                  <li *ngFor="let issue of rc.issues" [class.roster-check-ko]="issue.level === 'error'">
-                    {{ issue.level === 'error' ? '❌' : '⚠️' }} {{ issue.message }}
-                  </li>
-                </ul>
-                <details *ngIf="playersWithBoughtSkills(a).length > 0">
-                  <summary>Compétences achetées</summary>
-                  <ul class="roster-check-issues">
-                    <li *ngFor="let p of playersWithBoughtSkills(a)">
-                      <ng-container *ngIf="p.number !== null">n°{{ p.number }} </ng-container>{{ p.positionFr ?? p.printedPosition }} :
-                      <ng-container *ngFor="let b of p.boughtSkills; let last = last">{{ boughtSkillLabel(b) }}{{ last ? '' : ', ' }}</ng-container>
-                    </li>
-                  </ul>
-                </details>
-              </ng-container>
-            </ng-container>
-            <ng-template #notRead><p class="muted">PDF pas encore lu.</p></ng-template>
-            <button
-              type="button"
-              class="btn btn-small"
-              [disabled]="rereadingRosterTeamId !== null"
-              (click)="rereadRosterSheet(team.id)"
-            >
-              {{ rereadingRosterTeamId === team.id ? 'Lecture…' : 'Relire le PDF' }}
-            </button>
-          </div>
-          <p class="muted roster-check" *ngIf="team.rosterImage && !team.rosterImage.pdf">
-            Capture d'écran : pas de vérification automatique (seul un PDF exporté de bbtc.pl peut être vérifié).
-          </p>
-          <div class="actions" style="margin-top: 0.5rem">
-            <button
-              type="button"
-              class="btn btn-primary"
-              [disabled]="actionBusy || team.rosterStatus === 'validated'"
-              (click)="setRosterStatus(team.id, 'validated')"
-            >
-              Valider
-            </button>
-            <button
-              type="button"
-              class="btn"
-              [disabled]="actionBusy || team.rosterStatus === 'created'"
-              (click)="setRosterStatus(team.id, 'created')"
-            >
-              Renvoyer pour modification
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <p class="muted" *ngIf="t.teams.length === 0">Aucune équipe inscrite pour le moment.</p>
-    </section>
   </ng-container>
 
   <ng-container *ngIf="activeAdminTab === 'rounds' && t.mode !== 'ladder'">
@@ -733,6 +615,124 @@
           </tbody>
         </table>
       </div>
+    </section>
+
+    <section class="card" *ngIf="t.requireRosterValidation">
+      <h2>Validation des rosters</h2>
+      <p class="muted">
+        La vérification des rosters est activée pour ce tournoi : chaque coach doit soumettre son roster (PDF ou
+        capture d'écran) avant validation. Une fois validé, le roster ne peut plus être modifié par le coach.
+      </p>
+      <div class="field">
+        <label for="roster-ruleset">Règles de la vérification automatique (rosters envoyés en PDF)</label>
+        <select
+          id="roster-ruleset"
+          [ngModel]="t.rosterRuleset ?? ''"
+          (ngModelChange)="setRosterRuleset($event)"
+          [disabled]="rosterRulesetBusy"
+        >
+          <option value="">Rosters BB2025 seulement (postes, compétences, limites)</option>
+          <option *ngFor="let r of rosterRulesetOptions" [value]="r[0]">{{ r[1] }}</option>
+        </select>
+        <p class="muted" *ngIf="t.format === 'team' && t.squadSize !== 2">Picbowl 4 n'est possible qu'en équipes de 2 coachs.</p>
+        <p class="muted" *ngIf="t.rosterRuleset">
+          Les coachs doivent envoyer un PDF ; un roster sans erreur est validé automatiquement à l'envoi. Vous pouvez
+          toujours valider ou renvoyer un roster à la main.
+        </p>
+      </div>
+
+      <div class="roster-review" *ngFor="let team of t.teams; trackBy: trackById">
+        <button
+          type="button"
+          class="roster-thumb-btn"
+          *ngIf="teamRosterImageUrl(team.id) as imgUrl"
+          (click)="openImageLightbox(imgUrl)"
+          title="Cliquer pour agrandir"
+        >
+          <img [src]="imgUrl" alt="Roster de {{ teamName(team.id) }}" class="roster-review-thumb" />
+        </button>
+        <div class="roster-review-thumb muted" *ngIf="!teamRosterImageUrl(team.id)" style="display: flex; align-items: center; justify-content: center; text-align: center; font-size: 0.75rem;">
+          Aucune image
+        </div>
+        <div class="roster-review-info">
+          <ng-container *ngIf="t.format !== 'team'"><strong>{{ team.name }}</strong> — {{ team.coachName }}</ng-container>
+          <ng-container *ngIf="t.format === 'team'"><strong>{{ team.coachName }}</strong> — {{ team.race }}</ng-container>
+          <div>
+            <span class="badge" [ngClass]="'badge-roster-' + team.rosterStatus">{{ rosterStatusLabel(team.rosterStatus) }}</span>
+            <span class="muted" *ngIf="team.rosterValidatedAutomatically"> automatiquement</span>
+            <a *ngIf="teamRosterPdfUrl(team.id) as pdfUrl" [href]="pdfUrl" target="_blank" rel="noopener" style="margin-left: 0.5rem">📄 PDF</a>
+            <a *ngIf="team.rosterImage?.bbtcUrl as link" [href]="link" target="_blank" rel="noopener noreferrer" style="margin-left: 0.5rem">🔗 bbtc.pl</a>
+          </div>
+
+          <div class="roster-check" *ngIf="team.rosterImage?.pdf">
+            <ng-container *ngIf="team.rosterCheck as rc; else notRead">
+              <p class="roster-check-error" *ngIf="rc.error">⚠️ {{ rc.error }}</p>
+              <ng-container *ngIf="rc.analysis as a">
+                <p class="roster-check-summary">
+                  <strong>Vérification automatique</strong> — {{ a.race ?? 'race inconnue' }}{{ a.raceGuessed && a.race ? ' (devinée)' : '' }},
+                  {{ a.players.length }} joueurs :
+                  <span *ngIf="rc.issues.length === 0" class="roster-check-ok">✅ aucun problème détecté</span>
+                  <span *ngIf="rosterIssueCount(rc, 'error') > 0" class="roster-check-ko">❌ {{ rosterIssueCount(rc, 'error') }} erreur(s)</span>
+                  <span *ngIf="rosterIssueCount(rc, 'warning') > 0"> ⚠️ {{ rosterIssueCount(rc, 'warning') }} point(s) à vérifier</span>
+                </p>
+                <p class="muted" *ngIf="a.league || rc.ruleset">
+                  <ng-container *ngIf="a.league">Ligue : {{ a.league }}{{ a.leagueFromSheet ? '' : ' (déduite)' }}</ng-container>
+                  <ng-container *ngIf="rc.ruleset?.starPlayers?.length"> · Star Players : {{ rc.ruleset!.starPlayers.join(', ') }}</ng-container>
+                </p>
+                <ul class="roster-check-lines muted" *ngIf="rc.ruleset?.lines?.length">
+                  <li *ngFor="let line of rc.ruleset!.lines">{{ line }}</li>
+                </ul>
+                <ul class="roster-check-issues" *ngIf="rc.issues.length > 0">
+                  <li *ngFor="let issue of rc.issues" [class.roster-check-ko]="issue.level === 'error'">
+                    {{ issue.level === 'error' ? '❌' : '⚠️' }} {{ issue.message }}
+                  </li>
+                </ul>
+                <details *ngIf="playersWithBoughtSkills(a).length > 0">
+                  <summary>Compétences achetées</summary>
+                  <ul class="roster-check-issues">
+                    <li *ngFor="let p of playersWithBoughtSkills(a)">
+                      <ng-container *ngIf="p.number !== null">n°{{ p.number }} </ng-container>{{ p.positionFr ?? p.printedPosition }} :
+                      <ng-container *ngFor="let b of p.boughtSkills; let last = last">{{ boughtSkillLabel(b) }}{{ last ? '' : ', ' }}</ng-container>
+                    </li>
+                  </ul>
+                </details>
+              </ng-container>
+            </ng-container>
+            <ng-template #notRead><p class="muted">PDF pas encore lu.</p></ng-template>
+            <button
+              type="button"
+              class="btn btn-small"
+              [disabled]="rereadingRosterTeamId !== null"
+              (click)="rereadRosterSheet(team.id)"
+            >
+              {{ rereadingRosterTeamId === team.id ? 'Lecture…' : 'Relire le PDF' }}
+            </button>
+          </div>
+          <p class="muted roster-check" *ngIf="team.rosterImage && !team.rosterImage.pdf">
+            Capture d'écran : pas de vérification automatique (seul un PDF exporté de bbtc.pl peut être vérifié).
+          </p>
+          <div class="actions" style="margin-top: 0.5rem">
+            <button
+              type="button"
+              class="btn btn-primary"
+              [disabled]="actionBusy || team.rosterStatus === 'validated'"
+              (click)="setRosterStatus(team.id, 'validated')"
+            >
+              Valider
+            </button>
+            <button
+              type="button"
+              class="btn"
+              [disabled]="actionBusy || team.rosterStatus === 'created'"
+              (click)="setRosterStatus(team.id, 'created')"
+            >
+              Renvoyer pour modification
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <p class="muted" *ngIf="t.teams.length === 0">Aucune équipe inscrite pour le moment.</p>
     </section>
   </ng-container>
 

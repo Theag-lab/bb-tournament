@@ -58,7 +58,7 @@ export interface RoundMatchRow {
    * rounds). Rendered as a red divider.
    */
   groupLabel?: string;
-  /** Individual format (incl. pool rounds): the match's table number, 1-based across the round. */
+  /** The match's table number, 1-based across the round (team format: its confrontation's number). */
   tableNumber?: number;
   leftTeamId: string;
   rightTeamId: string;
@@ -577,6 +577,8 @@ export class ScoreboardComponent implements OnInit, OnDestroy {
           groupIndex,
           groupLabel:
             i === 0 ? `Table ${groupIndex + 1} : ${this.squadName(anchorSquad)} vs ${this.squadName(otherSquad)}${this.triangleSuffix(opponents, anchorSquad, otherSquad)}` : undefined,
+          // Team format: the table is the squad confrontation's (not shown in a column).
+          tableNumber: groupIndex + 1,
           leftTeamId: team1IsAnchor ? challenge.team1Id : challenge.team2Id,
           rightTeamId: team1IsAnchor ? challenge.team2Id : challenge.team1Id,
           leftTd: challenge.result ? (team1IsAnchor ? challenge.result.team1Td : challenge.result.team2Td) : null,
@@ -609,6 +611,44 @@ export class ScoreboardComponent implements OnInit, OnDestroy {
       const [x, y] = key.split('|');
       const left = t.teams.filter((tm) => pending.has(tm.id) && (tm.squadId === x || tm.squadId === y)).length;
       return left ? [{ table: i + 1, label: `${this.squadName(x)} vs ${this.squadName(y)}`, pending: left }] : [];
+    });
+  }
+
+  /**
+   * The remembered coach's match to play (or to confirm): the latest launched round's, else an
+   * accepted free challenge — with its table number as the scoreboard shows it.
+   */
+  get myCurrentMatch(): { challenge: PublicTournament['challenges'][number]; opponentId: string; table: number | null; round: number | null } | null {
+    const t = this.tournament;
+    const me = this.rememberedTeam?.id;
+    if (!t || !me) return null;
+    const open = (c: PublicTournament['challenges'][number]) =>
+      (c.team1Id === me || c.team2Id === me) && (c.status === 'accepted' || c.status === 'awaiting_confirmation');
+    const launched = t.rounds.filter((r) => r.status === 'launched').map((r) => r.number).sort((a, b) => b - a);
+    for (const round of launched) {
+      const rows = this.roundMatchGroups(round);
+      const row = rows.find((r) => open(r.challenge));
+      if (!row) continue;
+      const c = row.challenge;
+      return { challenge: c, opponentId: c.team1Id === me ? c.team2Id : c.team1Id, table: row.tableNumber ?? null, round };
+    }
+    const free = t.challenges.find((c) => c.round === null && c.status === 'accepted' && open(c));
+    return free ? { challenge: free, opponentId: free.team1Id === me ? free.team2Id : free.team1Id, table: null, round: null } : null;
+  }
+
+  /** The remembered coach waits for their draft choice in the latest launched round. */
+  get myDraftPending(): boolean {
+    const t = this.tournament;
+    const me = this.rememberedTeam?.id;
+    if (!t || !me) return false;
+    const last = t.rounds.filter((r) => r.status === 'launched').at(-1);
+    return !!last && draftPendingCoaches(t, last.number).includes(me);
+  }
+
+  goToMyMatch(challengeId: string): void {
+    if (!this.remembered) return;
+    this.router.navigate(['/tournaments', this.tournamentId, 'team', this.remembered.teamId, this.remembered.password], {
+      queryParams: { match: challengeId },
     });
   }
 

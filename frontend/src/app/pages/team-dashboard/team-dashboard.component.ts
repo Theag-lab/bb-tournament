@@ -103,7 +103,17 @@ export class TeamDashboardComponent implements OnInit, OnDestroy {
     }
 
     await this.load();
+    this.openLinkedMatch();
     this.pollHandle = setInterval(() => this.load(true), POLL_INTERVAL_MS);
+  }
+
+  /** « Saisir la feuille de match » from the scoreboard (?match=<id>): open that match's sheet. */
+  private openLinkedMatch(): void {
+    const id = this.route.snapshot.queryParamMap.get('match');
+    const match = id ? this.myChallenges.find((c) => c.id === id) : undefined;
+    if (!match) return;
+    if (match.status === 'accepted') this.editingResultChallengeId = match.id;
+    setTimeout(() => document.getElementById(`match-${match.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
   }
 
   // ---- Draft (team format, 'swiss_draft'): choosing an opponent in the launched round ----------

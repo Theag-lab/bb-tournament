@@ -38,6 +38,36 @@
     </span>
   </div>
 
+  <!-- The remembered coach's current match: straight to the match sheet, whatever the tournament type. -->
+  <div class="my-match" *ngIf="rememberedTeam && (myCurrentMatch || myDraftPending)">
+    <ng-container *ngIf="myCurrentMatch as m; else draftPrompt">
+      <span>
+        🏈 Vous affrontez <strong>{{ matchPrimaryLabel(m.opponentId) }}</strong>
+        <span class="muted">({{ matchSecondaryLabel(m.opponentId) }})</span>
+        <ng-container *ngIf="m.table"> — <strong>table {{ m.table }}</strong></ng-container>
+        <span class="muted" *ngIf="m.round"> · ronde {{ m.round }}</span>
+        <span class="muted" *ngIf="m.challenge.status === 'awaiting_confirmation' && m.challenge.result?.submittedByTeamId === rememberedTeam.id">
+          · feuille envoyée, en attente de confirmation
+        </span>
+      </span>
+      <button type="button" class="btn btn-primary btn-small" (click)="goToMyMatch(m.challenge.id)">
+        {{
+          m.challenge.status === 'accepted'
+            ? 'Saisir la feuille de match'
+            : m.challenge.result?.submittedByTeamId === rememberedTeam.id
+              ? 'Voir la feuille de match'
+              : 'Confirmer la feuille de match'
+        }}
+      </button>
+    </ng-container>
+    <ng-template #draftPrompt>
+      <ng-container *ngIf="myDraftPending">
+        <span>🎯 La ronde est lancée : choisissez votre adversaire.</span>
+        <button type="button" class="btn btn-primary btn-small" (click)="goToRememberedTeam()">Choisir mon adversaire</button>
+      </ng-container>
+    </ng-template>
+  </div>
+
   <div class="tabs">
     <button
       *ngIf="t.mode === 'pools_knockout' && t.bracket !== null"

@@ -81,6 +81,13 @@ export class HomeComponent implements OnInit, OnDestroy {
       description: 'Escouades, double classement, BashLord et AggroLord déclinés par équipe et en individuel.',
     },
     {
+      image: '/screenshots/automatic-validation.png',
+      alt: 'Envoi du roster avec vérification automatique',
+      title: 'Validation automatique des rosters (optionnelle)',
+      description:
+        "Lien ou PDF bbtc.pl lu et vérifié selon le ruleset choisi (Coupe du Monde, Picbowl…) : sans erreur, le roster est validé tout de suite ; sinon le coach voit quoi corriger.",
+    },
+    {
       image: '/screenshots/admin.png',
       alt: 'Panneau administrateur',
       title: 'Panneau admin complet',

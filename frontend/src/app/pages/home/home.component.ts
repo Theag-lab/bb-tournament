@@ -65,34 +65,33 @@ export class HomeComponent implements OnInit, OnDestroy {
     {
       image: '/screenshots/scoreboard.png',
       alt: 'Tableau des scores public',
-      title: 'Classement en direct',
-      description: 'Points, V-N-D, touchdowns et sorties, actualisés toutes les 60 secondes — partageable en un lien.',
-    },
-    {
-      image: '/screenshots/team.png',
-      alt: "Roster",
-      title: 'Vision sur le roster',
-      description: 'Roster validé, statistiques et historique des matchs — chaque équipe du classement est cliquable.',
-    },
-    {
-      image: '/screenshots/round4-squad.png',
-      alt: 'Tournoi par squad',
-      title: 'Format par équipe, visualisation des rounds',
-      description: 'Escouades, double classement, BashLord et AggroLord déclinés par équipe et en individuel.',
+      title: 'Le classement se met à jour tout seul',
+      description: "Les coachs s'inscrivent et saisissent leurs feuilles (ou l'admin à leur place), le classement suit.",
     },
     {
       image: '/screenshots/automatic-validation.png',
       alt: 'Envoi du roster avec vérification automatique',
-      title: 'Validation automatique des rosters (optionnelle)',
-      description:
-        "Lien ou PDF bbtc.pl lu et vérifié selon le ruleset choisi (Coupe du Monde, Picbowl…) : sans erreur, le roster est validé tout de suite ; sinon le coach voit quoi corriger.",
+      title: 'Fini la vérification des rosters à la main',
+      description: 'En option : un lien bbtc.pl suffit, budget, compétences et Star Players sont vérifiés selon votre ruleset.',
     },
     {
-      image: '/screenshots/admin.png',
-      alt: 'Panneau administrateur',
-      title: 'Panneau admin complet',
-      description: 'Rondes, rosters, description du tournoi, export NAF — tout au même endroit, sans jonglerie.',
-    }
+      image: '/screenshots/round4-squad.png',
+      alt: 'Tournoi par équipe',
+      title: 'Le tournoi par équipe, sans tableur',
+      description: 'Suisse par équipe, triangle si le nombre est impair, remplaçants en cours de route.',
+    },
+    {
+      image: '/screenshots/team.png',
+      alt: "Fiche d'une équipe",
+      title: 'Chaque équipe à portée de clic',
+      description: 'Roster, résultats et statistiques de chaque coach, directement depuis le classement.',
+    },
+    {
+      image: '/screenshots/new-round.png',
+      alt: 'Préparation d’une ronde par l’admin',
+      title: 'Vous gardez la main sur les appariements',
+      description: 'Chaque ronde se prépare en brouillon : modifiez les appariements, puis lancez quand vous êtes prêt.',
+    },
   ];
 
   activeSlide = 0;
